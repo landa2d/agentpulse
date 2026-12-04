@@ -1,0 +1,46 @@
+# gitleaks config (2026-12-02). Default rules + the formats this project actually uses,
+# which the default ruleset does NOT detect (found while auditing the full git history:
+# a live proxy key sat in docker-compose.yml for two months and gitleaks did not flag it).
+title = "agentpulse"
+
+[extend]
+useDefault = true
+
+[[rules]]
+id = "agentpulse-proxy-agent-key"
+description = "LLM proxy agent key (ap_<agent>_<hex>)"
+regex = '''\bap_[a-z][a-z0-9_-]*_[0-9a-f]{24,}\b'''
+keywords = ["ap_"]
+
+[[rules]]
+id = "telegram-bot-token"
+description = "Telegram Bot API token"
+regex = '''\b[0-9]{8,10}:AA[A-Za-z0-9_-]{33}\b'''
+keywords = [":AA"]
+
+[[rules]]
+id = "supabase-secret-key"
+description = "Supabase secret API key"
+regex = '''\bsb_secret_[A-Za-z0-9_-]{20,}'''
+keywords = ["sb_secret_"]
+
+[[rules]]
+id = "supabase-personal-access-token"
+description = "Supabase account PAT"
+regex = '''\bsbp_[0-9a-f]{40}\b'''
+keywords = ["sbp_"]
+
+[allowlist]
+description = "Known fakes and variable references"
+regexes = [
+  '''ghp_THISISASECRETTOKENVALUE''',          # tests/test_28_deterministic_gate.py fixture
+  '''ap_test_abc123def456''',                  # tests/test_llm_proxy.py fixture
+  '''Bearer \$\{?[A-Z_]+\}?''',                # curl examples that use a shell variable
+  '''123456789:AAFakeTokenForTestsOnly''',     # tests/test_telegram_relay.py fixture
+  '''bad_token_xyz''',                  # scripts/smoke/wallet_summary.sh: deliberately invalid
+]
+paths = [
+  '''(^|/)\.venv/''',
+  '''(^|/)__pycache__/''',
+  '''(^|/)\.claude/settings\.local\.json$''',  # local, git-ignored, never committed
+]

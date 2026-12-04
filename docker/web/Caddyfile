@@ -1,0 +1,25 @@
+# Internal health-check endpoint (plain HTTP, no TLS)
+:8080 {
+    respond /health 200
+}
+
+aiagentspulse.com {
+    root * /srv
+    file_server
+    encode gzip
+
+    # SPA fallback — serve index.html for all routes
+    try_files {path} /index.html
+
+    # Security headers + caché: no-cache = el navegador SIEMPRE revalida (304 baratos
+    # vía etag). Sin esto, la caché heurística servía JS/CSS viejos junto a HTML nuevo
+    # tras cada despliegue — estado mixto real del 17-sep: índice hidden sin el
+    # generador nuevo, y sin scroll-margin. Nada se sirve rancio nunca más.
+    header {
+        Cache-Control "no-cache"
+        X-Content-Type-Options nosniff
+        X-Frame-Options DENY
+        Referrer-Policy strict-origin-when-cross-origin
+        Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://*.supabase.co; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src https://*.supabase.co; img-src 'self' data:"
+    }
+}

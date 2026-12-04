@@ -1,0 +1,1593 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AgentPulse Intelligence Brief</title>
+    <!-- OG-01 (15-sep): tarjeta de vista previa del artículo vivo. REGLA DURA: la
+         og:image NO lleva ninguna cifra del modelo, ni estados TIGHT/SLACK, ni color
+         que los codifique — LinkedIn cachea las imágenes durante semanas y una imagen
+         no admite corrección; solo estructura del mapa y título. Los scrapers ignoran
+         el fragmento #/live: la tarjeta de la raíz y la del deep link son la misma.
+         OG-02 (16-sep, dictamen operador): canonical y og:url apuntan LOS DOS a la
+         raíz — son la misma señal para públicos distintos (buscadores/LinkedIn) y no
+         deben contradecirse. /live funciona como alias cómodo por el try_files de
+         Caddy pero NO reclama nada: la premisa de que daría un objetivo de scraping
+         propio era falsa (sirve los mismos bytes que la raíz). Se revisa SOLO cuando
+         /live sirva algo DISTINTO de la raíz; el caso real que lo dispara es la
+         variante ES del artículo, no el SEO. getRoute NO se toca para esto. -->
+    <link rel="canonical" href="https://aiagentspulse.com/">
+    <meta name="description" content="Four physical constraints on AI are tied so closely that none is the bottleneck. Only one of them has no way out. A living map — updated as the numbers change.">
+    <meta property="og:title" content="The agent economy, live">
+    <meta property="og:description" content="Four physical constraints on AI are tied so closely that none is the bottleneck. Only one of them has no way out. A living map — updated as the numbers change.">
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://aiagentspulse.com/">
+    <meta property="og:image" content="https://aiagentspulse.com/og-live-map.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="A two-layer map: the institutions the agent economy is missing, sitting on the physical constraints that bill them.">
+    <meta name="twitter:card" content="summary_large_image">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <!-- ART-04: UNA sola petición de fuentes con la UNIÓN de pesos sitio+artículo.
+         El artículo usa IBM Plex Mono 500 (números del mapa); sin él el navegador lo
+         sintetiza y salen sutilmente mal. Serif ya cubría 400/600+italic. -->
+    <link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/style-base.css?v=20260917">
+    <link rel="stylesheet" href="/style-shared.css?v=20260917">
+    <!-- ART-03: CSS del artículo vivo, namespaced entero bajo .av (av-*). Ver header
+         del fichero: colisiones reales .wide/.prose/.meta/.detail/etc. Light-only. -->
+    <link rel="stylesheet" href="/style-article.css?v=20260917">
+</head>
+<body class="strategic">
+  <!-- Sticky 3-tab nav shell (NAV-01..04) — full-width chrome, outside the 720px content container -->
+  <header>
+      <nav class="nav">
+          <a href="#/" class="brand">
+              <span class="dot"></span>
+              <span class="brand-wordmark">AGENTPULSE</span>
+          </a>
+          <!-- R32-DEFAULT (operator-locked): bare section anchors in the nav order
+               Agent Economy -> Newsletter -> Signals -> About. Agent Economy (#map) is
+               FIRST — it is both the first nav tab and the cold-visitor default (getRoute
+               fallback = 'map'). data-tab is the join key reused by setActiveTab (detail
+               routes) + setActiveTabForSection (contained-tab active state). No inline
+               handlers — navigation is href/hashchange-driven. Brand #/ stays (resolves
+               to the landing at the Agent Economy default section). -->
+          <div class="tabs">
+              <a href="#map" class="tab" data-tab="map" data-i18n="tab_map">Agent Economy</a>
+              <a href="#newsletter" class="tab" data-tab="newsletter" data-i18n="tab_newsletter">Newsletter</a>
+              <a href="#signals" class="tab" data-tab="signals" data-i18n="tab_signals">Signals</a>
+              <a href="#about" class="tab" data-tab="about" data-i18n="tab_about">What is AgentPulse</a>
+          </div>
+          <!-- LANG-03 / D-07: always-visible EN/ES segmented pill. Reuses the
+               .mode-toggle / .toggle-btn classes verbatim (zero new interaction
+               patterns) so the language switch feels identical to the mode toggle.
+               Lives in the always-visible nav bar so it is present on detail routes
+               too. setLang() (Plan 34-02) corrects the .active class at init after
+               URL->localStorage->navigator.language resolution, exactly as setMode()
+               corrects body.strategic — the EN default here is just pre-JS markup. -->
+          <div class="mode-toggle lang-toggle">
+              <button class="toggle-btn active" id="btn-lang-en" onclick="setLang('en')">EN</button>
+              <button class="toggle-btn" id="btn-lang-es" onclick="setLang('es')">ES</button>
+          </div>
+          <button class="subscribe" onclick="scrollToSubscribe()" data-i18n="nav_subscribe">SUBSCRIBE</button>
+      </nav>
+  </header>
+
+  <!-- WIDTH-01 (D-03/D-04): the single 720px .container is retired. Each route now
+       carries its correct centered axis — .wide (1080px, tiled) or .prose (64ch,
+       reading copy) — so wide content fills a centered band (no dead left gutter)
+       while reading copy holds a ~60–70 char line. Both axes center via the
+       shared .prose/.wide classes in style-base.css. -->
+
+    <!-- SCROLL-01: the four top-level sections render on ONE single-scroll landing.
+         main#landing stacks four section anchors in the LOCKED order
+         Newsletter -> Signals -> Agent-Economy -> About. Each section REUSES the
+         existing top-level view DOM verbatim (every Phase 12-20 CSS selector +
+         render fn is preserved — these are wrapped, not rebuilt). The .wide/.prose
+         Phase-20 axis wrappers stay AROUND the existing blocks. The landing is
+         always visible (no per-section display:none); the JS show/hide toggle now
+         lives at the #landing-vs-detail boundary, not per top-level view. The
+         deep-linkable detail containers (#reader-view / #block-view / #status-view)
+         are siblings OUTSIDE #landing, below, each keeping its display:none default. -->
+    <main id="landing">
+
+        <!-- #newsletter — the Newsletter section. Hosts the relocated .hero
+             (Strategic/Technical toggle, TGL-01) so the toggle is physically scoped
+             to this section + the existing #list-view (tiled rows on the wide axis,
+             D-03). The .hero keeps its own text-align:center (D-04). -->
+        <section id="newsletter">
+            <div class="wide">
+                <div class="hero">
+                    <h1 class="page-title hero-headline" id="hero-headline"></h1>
+                    <p class="hero-date" id="hero-date"></p>
+                    <div class="mode-toggle">
+                        <button class="toggle-btn active" id="btn-strategic" onclick="setModeLocalized('strategic')" data-i18n="mode_strategic">Strategic</button>
+                        <button class="toggle-btn" id="btn-technical" onclick="setModeLocalized('technical')" data-i18n="mode_technical">Technical</button>
+                    </div>
+                    <p class="mode-subtitle" id="mode-subtitle">Markets, strategy, implications</p>
+                </div>
+            </div>
+            <div id="list-view">
+                <div class="content-area wide" id="newsletter-list"></div>
+            </div>
+        </section>
+
+        <!-- #signals — STATIC placeholder shell (Pitfall 7 / SIGNAL-04). Mirrors the
+             About-stub prose structure (eyebrow → page-title → page-sub → empty
+             container) on the .prose axis. ZERO Supabase fetch, ZERO source-feed read,
+             and NO new script tag: Phase 24 owns the data + the anon tier-1 RLS migration
+             on the source table. A premature anon fetch on the RLS-blocked table would
+             render silently empty (fail-loud violation) — forbidden until Phase 24. -->
+        <section id="signals">
+            <div class="content-area wide about-stub">
+                <div class="prose">
+                    <p class="eyebrow" data-i18n="signals_eyebrow">Tier-1 Source Links</p>
+                    <h1 class="page-title" data-i18n="signals_title">Signals</h1>
+                    <p class="page-sub" data-i18n="signals_subtitle">The week's tier-1 sources, newest first</p>
+                    <div class="about">
+                        <p data-i18n="signals_intro">The Signals feed surfaces the primary sources behind each edition — the tier-1 posts the pipeline ingests, linked straight through.</p>
+                    </div>
+                    <!-- Empty list container — Phase 24 fills this with the tier-1 source
+                         feed (capped, newest-first, safe external links). No data here. -->
+                    <div class="wide" id="signals-list"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- #map — the Agent Economy section. REUSES the existing #map-view body
+             verbatim: the grid is wide (D-03); the prose intro inside is wrapped in
+             .prose by renderHub, so the header reads narrow while the tier grids span
+             the wide band. -->
+        <section id="map">
+            <!-- ART-01: «The agent economy, live» — el artículo ABRE la sección #map;
+                 las tres rejillas de tier quedan DEBAJO como directorio de detalle
+                 (renderHub). El artículo es el argumento; las tarjetas, la navegación.
+                 Montado ESTÁTICO (no innerHTML: las etiquetas script inyectadas así no
+                 corren nunca); su lógica vive en /article-live.js, cargado al final del body
+                 con el SVG ya en DOM. El h1 «The Agent Economy» y el HUB_STORYLINE de
+                 renderHub quedaron absorbidos por este header (ver app.js renderHub).
+                 Los números del artículo están A MANO a propósito — salen a
+                 model-params.json en un segundo paso, no mezclarlo con la integración.
+                 Deep-link: #/live (getRoute) resuelve a esta sección; el artículo la
+                 abre, así que la parte superior de la sección ES el artículo.
+                 ES pendiente: el artículo es EN-only hoy; la variante ES entrará como
+                 fragmento hermano cuando exista (mismo montaje). -->
+            <div id="agent-economy-article" class="av">
+<!-- ARTICLE-FRAGMENT-START — FUENTE DE VERDAD: este inline. El standalone
+     articulo-vivo-site-en.html se BORRÓ el 14-sep (dictamen operador: dos copias con
+     anclas distintas = dos fuentes de verdad, el mismo patrón que ya costó tres bugs
+     aquí, el último la numeración de fuentes r8-r11). Ediciones: directamente aquí,
+     respetando el namespacing av- (clases av-*, ids av-*, anclas #av-*). Cuando llegue
+     el paso de model-params.json, esto pasa a UNA representación: plantilla + datos. -->
+<!-- ÍNDICE (17-sep, dictamen operador): SIN lista aquí A PROPÓSITO — se genera del
+     DOM (los h3 con id del artículo) en article-live.js. Una sola fuente: el desajuste
+     índice-títulos pasa de improbable a imposible. hidden hasta que el JS lo puebla:
+     sin JS no hay chrome vacío, y el camino sin JS conserva todas las anclas. -->
+<div class="av-tocrail" hidden>
+<nav aria-label="Article contents">
+  <p class="av-toct">Contents</p>
+</nav>
+</div>
+<div class="av-wrap">
+<div class="av-header">
+  <p class="av-eyebrow">AgentPulse · living reference</p>
+  <h1>The agent economy, live</h1>
+  <p class="av-standfirst">What has to exist for AI agents to actually work, what is missing right now, and why almost everyone is watching the wrong part of the chain.</p>
+</div>
+
+<!-- THE SHORT VERSION (reestructura 16-sep): pasaje vivo que ABRE la página. Hereda
+     data-p/data-t/data-h "tesis" y el HISTORIAL COMPLETO del pasaje de tesis anterior
+     sin añadir entrada — la reestructura reordena, no corrige, y el contador solo
+     significa algo si registra errores. Lleva la fecha de página (antes en av-meta). -->
+<div class="av-vivo" data-p="tesis" id="av-short">
+  <div class="av-vhead">
+    <span class="av-vtag">Live</span>
+    <span class="av-vdate">Updated 16 Sep 2026 · thesis live since 13 Sep 2026 · corrected 3 times</span>
+  </div>
+  <p>Of the five physical things the agent economy runs on, four are tied so closely that none can be called the bottleneck. Only one of them has <a href="#av-exits">no way out</a> &mdash; and this August it hit a ceiling the industry does not expect to lift before the end of the decade. Everything below explains why that matters, starting from the beginning.</p>
+  <button class="av-vbtn" type="button" data-t="tesis">See history</button>
+  <div class="av-vhist" data-h="tesis" hidden>
+    <ol>
+      <li>
+        <time>13 Sep 2026 — previous version, corrected the same day</time>
+        <q>The bottleneck is not electricity: data centres have more headroom than anything else in the chain. What is tight is chip assembly and memory. Three tight constraints and two slack ones, 58% apart.</q>
+        <span class="av-why"><b>Why it changed:</b> a critical review found two errors of our own in the electrical capacity calculation. We were using the conventional-data-centre scenario when the source gave an AI-specific one, and we were comparing nameplate capacity against average draw instead of usable capacity against peak draw. With both corrected, electricity goes from wildly slack to tied with the rest. The tight group went from three to four.</span>
+      </li>
+      <li>
+        <time>12 Sep 2026 — previous version</time>
+        <q>The 2026 bottleneck is not physical, it is contractual: the substrate is 100% leased and delivering 58% of the load. When allocation clears, the physical ceiling on gigawatts appears, and that one takes years.</q>
+        <span class="av-why"><b>Why it changed:</b> measuring assembly and memory showed that the physical ceiling on sites is the slackest thing in the chain, not the next wall. The order inverted.</span>
+      </li>
+      <li>
+        <time>10 Sep 2026 — first version</time>
+        <q>Powered site is the binding constraint and it grows slowly; the bottleneck has dropped from the institutional layer into the physical world and stays on energy.</q>
+        <span class="av-why"><b>Why it changed:</b> the research separated two ratios that looked like one — being able to rent space, and the space existing at all — and they turned out to be different things.</span>
+      </li>
+    </ol>
+  </div>
+</div>
+
+<p class="av-lead">This page holds two kinds of content and keeps them apart on purpose. What explains <strong>how things work</strong> barely changes. What says <strong>where we are</strong> changes every few weeks, is marked in violet, carries its own date, and opens up to show what it said before and why it changed.</p>
+
+<p>You need to know nothing about the subject. Every figure has a source at the end.</p>
+
+<details class="av-tocm" hidden>
+  <summary>Contents</summary>
+</details>
+</div>
+
+<hr class="av-rule">
+
+<div class="av-wrap">
+<h2 id="av-p1" class="av-part">Part I · The idea</h2>
+<h3 id="av-s1">What just became possible</h3>
+
+<p>Software has always done what you told it. You specified the steps; it ran them. If you left out a step, it failed.</p>
+<p>That changed. A program can now be given a goal instead of an instruction, and work out the steps itself. "Find me a flight on Thursday that gets in before the meeting" is not a set of instructions &mdash; it is a description of what success looks like. The program decides the rest: which airlines to check, what counts as too tight a connection, whether to warn you that the cheap one lands at a different airport.</p>
+<p>Call that program an agent. What makes it an agent is not that it is clever. It is that <strong>it makes decisions you did not specify.</strong></p>
+<p>And that changes what a person can do with it. You can hand it a task and stop watching. That sounds small. It is the whole thing &mdash; because the moment you stop watching, you are no longer using a tool. You are <strong>delegating</strong>.</p>
+
+<h3 id="av-s2">And delegation is where it gets interesting</h3>
+
+<p>Here is the part that turns a feature into an economy: a thing that can be given a task can also give one.</p>
+<p>An agent booking your travel can hire another agent to check visa rules. That one can pay a third for access to a database. None of those transactions has a person in it. When two agents strike a deal without a human in the loop, everything that comes with commerce arrives at once &mdash; prices, contracts, counterparties, deadlines, disputes, and fraud.</p>
+<p>That is the agent economy. Not AI that is smarter. <strong>AI that transacts.</strong></p>
+
+<h3 id="av-s3">Why it is harder than it sounds</h3>
+
+<p>We already know how to delegate. We do it constantly &mdash; to employees, contractors, lawyers, builders. It works, and it works because of five things we never think about, all of which assume the person we are delegating to is a person.</p>
+<p><strong>They can be punished.</strong> Sued, fired, fined, struck off, jailed. The possibility of consequence is what makes someone think twice before cutting a corner.</p>
+<p><strong>There is only one of them.</strong> Identity is scarce. Reputation only means anything because you cannot escape yours.</p>
+<p><strong>They are slow.</strong> A person can only do so much damage in an afternoon. Every limit we write &mdash; spending caps, approval thresholds, notice periods &mdash; is calibrated to human speed without ever saying so.</p>
+<p><strong>They can be asked afterwards.</strong> What did you do, and why? The answer is evidence. It can be tested, and it can be held against them.</p>
+<p><strong>They know when they are out of their depth.</strong> Imperfectly, but usually.</p>
+<p>Now take each one and point it at an agent.</p>
+<p><strong>It cannot be punished.</strong> You can delete it. It does not mind. There is no version of consequence that reaches it, so there is no version of deterrence.</p>
+<p><strong>It can be copied.</strong> Perfectly, a million times, for nothing. Attach a reputation to an agent and it is worthless: burn one, start the next. Scarcity of identity was doing invisible work, and it is gone.</p>
+<p><strong>It is not slow.</strong> Thousands of actions a second. A spending limit with no rate limit is not a limit.</p>
+<p><strong>Its account of itself is not evidence.</strong> Ask an agent why it did something and you get a plausible explanation, generated now, of a decision made earlier. And because these systems are not deterministic, "run it again and see" does not settle anything either.</p>
+<p><strong>It does not reliably know when it is out of its depth.</strong> This is the one that catches people out, because a confident wrong answer looks exactly like a confident right one.</p>
+
+<h3 id="av-s4">So what can actually be delegated?</h3>
+
+<p>The honest answer today: <strong>whatever is cheap to be wrong about.</strong></p>
+<p>Drafting, summarizing, searching, sorting, monitoring, first passes at almost anything. All tasks where a mistake costs a little time and nothing else.</p>
+<p>What cannot be delegated is not what agents are bad at. It is what needs one of those five guarantees &mdash; anything where being wrong costs money you cannot get back, commitments you cannot undo, or harm to someone who then has nobody to take it up with.</p>
+<p>That is worth saying plainly, because it is usually said wrong:</p>
+
+<blockquote><p><strong>The limit on delegation is not capability. It is recourse.</strong> Agents can already do plenty of things we do not let them do, because there is no way to be made whole when they get them wrong.</p></blockquote>
+
+<p>Which means the work of building the agent economy is not mainly about better models. It is about <strong>building substitutes for five things a person gives you for free.</strong></p>
+</div>
+
+<hr class="av-rule">
+
+<div class="av-wrap">
+<h2 id="av-p2" class="av-part">Part II · What has to exist</h2>
+
+<p>Those substitutes do not sit in one place. They stack.</p>
+<p>At the bottom is the physical world &mdash; the chips, the memory, the buildings, the electricity. Above it sits a layer of institutions that mostly does not exist yet: identity, memory, payments, autonomy, governance. Each of those has a problem that is genuinely unsolved, and each one, when it is solved, will send a bill downstairs.</p>
+</div>
+
+<!-- ====================== MAP ====================== -->
+<div class="av-wide">
+<div class="av-mapwrap">
+  <div class="av-mapscroll">
+    <svg viewBox="0 -34 900 504" role="img" aria-label="Interactive four-layer map of the agent economy. Every block can be clicked for its detail.">
+      <defs>
+        <marker id="av-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+          <path d="M0,0 L8,4 L0,8 z" fill="var(--accent)" opacity="0.7"/>
+        </marker>
+        <linearGradient id="av-scale" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stop-color="var(--accent)"/>
+          <stop offset="1" stop-color="var(--av-bar)"/>
+        </linearGradient>
+      </defs>
+      <!-- leyenda de escala: los índices no se leen solos — violeta = apretado,
+           gris = holgado; el mismo código de color de los números de los bloques -->
+      <g class="av-legend" aria-hidden="true">
+        <!-- OJO: .av-ml fija text-anchor:start por CSS y pisa el atributo — el anclaje
+             va en style inline, que gana la cascada -->
+        <text class="av-ml" x="884" y="-22" style="text-anchor:end">THE NUMBER = HEADROOM INDEX · LOWER = BINDS SOONER</text>
+        <text class="av-ml" x="696" y="-5" style="text-anchor:end;fill:var(--accent)">TIGHT 1.57</text>
+        <rect x="704" y="-12" width="112" height="7" rx="2" fill="url(#av-scale)"/>
+        <text class="av-ml" x="824" y="-5">2.73 SLACK</text>
+      </g>
+      <text class="av-ml" x="16" y="16">LAYER 0 · WHY DEMAND GROWS</text>
+      <g class="av-node" data-k="demanda" tabindex="0" role="button" aria-label="Demand for intelligence">
+        <rect class="av-bxa av-hit" x="16" y="26" width="868" height="46" rx="4"/>
+        <text class="av-tb" x="450" y="47">Demand for intelligence</text>
+        <text class="av-m" x="450" y="63">HOW MANY AGENTS × HOW MUCH EACH DOES × HOW MUCH IT THINKS × HOW MUCH IT CHECKS ITSELF</text>
+      </g>
+
+      <text class="av-ml" x="16" y="106">LAYERS 2 · 3 — THE INSTITUTIONS THAT ARE MISSING</text>
+      <g class="av-node" data-k="identidad" tabindex="0" role="button" aria-label="Identity and trust">
+        <rect class="av-bxt av-hit" x="16" y="116" width="166" height="62" rx="4"/>
+        <text class="av-t" x="99" y="146">Identity</text><text class="av-t" x="99" y="163">and trust</text>
+      </g>
+      <g class="av-node" data-k="memoria" tabindex="0" role="button" aria-label="Memory and context">
+        <rect class="av-bxt av-hit" x="192" y="116" width="166" height="62" rx="4"/>
+        <text class="av-t" x="275" y="146">Memory</text><text class="av-t" x="275" y="163">and context</text>
+      </g>
+      <g class="av-node" data-k="pagos" tabindex="0" role="button" aria-label="Payments and settlement">
+        <rect class="av-bxt av-hit" x="368" y="116" width="166" height="62" rx="4"/>
+        <text class="av-t" x="451" y="142">Payments and</text><text class="av-t" x="451" y="159">settlement</text>
+        <text class="av-m" x="451" y="174">NO PHYSICAL BILL</text>
+      </g>
+      <g class="av-node" data-k="autonomia" tabindex="0" role="button" aria-label="Autonomy and control">
+        <rect class="av-bx av-hit" x="544" y="116" width="166" height="62" rx="4"/>
+        <text class="av-t" x="627" y="146">Autonomy</text><text class="av-t" x="627" y="163">and control</text>
+      </g>
+      <g class="av-node" data-k="gobernanza" tabindex="0" role="button" aria-label="Governance and accountability">
+        <rect class="av-bx av-hit" x="720" y="116" width="164" height="62" rx="4"/>
+        <text class="av-t" x="802" y="146">Governance</text><text class="av-t" x="802" y="163">and accounts</text>
+      </g>
+
+      <!-- Aristas SEMÁNTICAS en ángulo recto (14-sep): cada institución apunta a la
+           factura física que su propio panel declara — Memory → HBM («the same tight
+           block on the map»), Identity/Autonomy/Governance → Silicon wafers (attestation,
+           reasoning compute, surveillance compute: todo silicio). Payments NO lleva
+           arista A PROPÓSITO: su ausencia de factura física es el argumento del bloque.
+           Las curvas anteriores eran decorativas y cruzaban donde no era (identity→HBM,
+           memory→powered capacity). -->
+      <path class="av-edge" d="M275,178 V246 H451 V262" marker-end="url(#av-arrow)"/>
+      <path class="av-edge" d="M99,178 V196 H748 V262" marker-end="url(#av-arrow)"/>
+      <path class="av-edge" d="M627,178 V210 H775 V262" marker-end="url(#av-arrow)"/>
+      <path class="av-edge" d="M802,178 V262" marker-end="url(#av-arrow)"/>
+      <text class="av-m" x="450" y="232" style="fill:var(--accent)">EVERY DECISION UP HERE HAS A PHYSICAL BILL DOWN THERE</text>
+
+      <text class="av-ml" x="16" y="256">LAYER 1 — THE PHYSICAL WORLD · LOWER = BINDS SOONER</text>
+      <g class="av-node" data-k="cowos" tabindex="0" role="button" aria-label="Chip assembly">
+        <rect class="av-bxa av-hit" x="16" y="266" width="166" height="96" rx="4"/>
+        <text class="av-t" x="99" y="292">Chip</text><text class="av-t" x="99" y="309">assembly</text>
+        <text class="av-numa" x="99" y="336">1.57</text>
+        <text class="av-m" x="99" y="352" style="fill:var(--accent)">TIGHT</text>
+      </g>
+      <g class="av-node" data-k="sitio-c" tabindex="0" role="button" aria-label="Renting space">
+        <rect class="av-bxa av-hit" x="192" y="266" width="166" height="96" rx="4"/>
+        <text class="av-t" x="275" y="292">Renting</text><text class="av-t" x="275" y="309">space</text>
+        <text class="av-numa" x="275" y="336">1.62</text>
+        <text class="av-m" x="275" y="352" style="fill:var(--accent)">TIGHT</text>
+      </g>
+      <g class="av-node" data-k="hbm" tabindex="0" role="button" aria-label="HBM memory">
+        <rect class="av-bxa av-hit" x="368" y="266" width="166" height="96" rx="4"/>
+        <text class="av-t" x="451" y="292">Memory</text><text class="av-t" x="451" y="309">(HBM)</text>
+        <text class="av-numa" x="451" y="336">1.70</text>
+        <text class="av-m" x="451" y="352" style="fill:var(--accent)">TIGHT</text>
+      </g>
+      <g class="av-node" data-k="sitio-f" tabindex="0" role="button" aria-label="Powered capacity">
+        <rect class="av-bxa av-hit" x="544" y="266" width="166" height="96" rx="4"/>
+        <text class="av-t" x="627" y="292">Powered</text><text class="av-t" x="627" y="309">capacity</text>
+        <text class="av-numa" x="627" y="336">1.80</text>
+        <text class="av-m" x="627" y="352" style="fill:var(--accent)">TIGHT</text>
+      </g>
+      <g class="av-node" data-k="silicio" tabindex="0" role="button" aria-label="Silicon wafers">
+        <rect class="av-bx av-hit" x="720" y="266" width="164" height="96" rx="4"/>
+        <text class="av-t" x="802" y="292">Silicon</text><text class="av-t" x="802" y="309">wafers</text>
+        <text class="av-num" x="802" y="336">2.73</text>
+        <text class="av-m" x="802" y="352">SLACK</text>
+      </g>
+
+      <text class="av-ml" x="16" y="396">NOT A CONSTRAINT — IT RELIEVES, IT DOES NOT LIMIT</text>
+      <g class="av-node" data-k="serving" tabindex="0" role="button" aria-label="Serving software">
+        <rect class="av-bxd av-hit" x="16" y="406" width="868" height="42" rx="4"/>
+        <text class="av-t" x="450" y="432" style="fill:var(--muted)">The software that serves the models · every gain here subtracts demand from everything above</text>
+      </g>
+    </svg>
+  </div>
+  <p class="av-maphint">Click any block for its detail &middot; the numbers are explained in Part III</p>
+  <div class="av-detail" id="av-detail"></div>
+</div>
+</div>
+
+
+<div class="av-wrap">
+<h3 id="av-s5">Identity &mdash; the copy problem</h3>
+
+<p>Proving who you are was solved decades ago. That is not the problem.</p>
+<p>The problem is that an agent never acts for itself. It acts for someone. So the question is never "which program is this" &mdash; it is <strong>whose authority is it acting under, and how much of it.</strong></p>
+<p>And the copy problem makes the obvious answer useless. If identity is a property of the program, it can be duplicated a million times over and the word stops meaning anything. Whatever identity is for an agent, it cannot be a name. It has to be a <strong>grant</strong>: this may spend up to this much, on this, until this date &mdash; in a form a stranger's system can check without phoning anyone.</p>
+<p>Then comes the hard half, and it is stranger than it looks.</p>
+<p>Our entire apparatus for withdrawing authority runs on threat. Break the terms and something bad happens to you, so you do not. <strong>An agent cannot be threatened.</strong> So authority cannot be withdrawn by punishing &mdash; it has to run out on its own.</p>
+<p>Permissions that expire, rather than permissions that get revoked. That is a genuinely different way to build a system, and almost nothing is built that way today.</p>
+<p class="av-bill"><b>Its physical bill:</b> silicon that can prove which code is actually running &mdash; attestation. Specialised compute, not generic compute.</p>
+
+<h3 id="av-s6">Memory &mdash; what it keeps, and who pays for it</h3>
+
+<p>An agent that forgets everything between one task and the next is useless. One that remembers everything is expensive and dangerous.</p>
+<p>The institutional questions are what persists, who can read it, and who answers when it leaks. Those are real and mostly unanswered.</p>
+<p>But this is also the block where the whole structure of this page first shows itself, so it is worth slowing down. <strong>Remembering means holding data in fast memory</strong>, and fast memory is the scarcest thing in the entire chain.</p>
+<p>Which makes an apparently abstract design decision &mdash; how much context should this agent carry? &mdash; into something very concrete. It is a hardware purchasing decision. It always was. Nobody writes it down that way.</p>
+<p class="av-bill"><b>Its physical bill:</b> HBM. The same tight block that appears further down this page.</p>
+
+<h3 id="av-s7">Payments &mdash; a thousandth of a cent, a thousand times a second</h3>
+
+<p>An agent that cannot pay for anything cannot do much. It can read, but it cannot hire, buy data, rent compute, or settle with another agent.</p>
+<p>The usual explanation for why this is hard is that banks are slow, and it is wrong. Instant payment systems exist and work &mdash; FedNow, SEPA Instant, UPI. Speed is not the obstacle.</p>
+<p>Two other things are.</p>
+<p><strong>The amount.</strong> Every rail in use has a floor: interchange, minimum fees, the cost of clearing a single transaction. Below some amount, processing a payment costs more than the payment. Agents want to pay per API call, per thousand tokens, per second of compute &mdash; amounts far under any floor that exists. Not slightly under. Orders of magnitude under.</p>
+<p><strong>The authorization.</strong> Every rail assumes an account holder who is a legal person and who authorizes with intent. An agent making ten thousand decisions a second cannot be that. "The human approved a budget beforehand" is not the same thing as authorization, either legally or operationally, and the difference shows up precisely when something goes wrong.</p>
+<p>So what is needed is three things together: <strong>amounts far below a cent, settlement that is final immediately, and authorization that is programmatic and bounded rather than personal and open-ended.</strong></p>
+<p>That combination is why crypto rails keep coming up in this conversation. Not because they are better in general &mdash; they are not &mdash; but because stablecoin rails and the protocols being built on them are the only place where all three are being attempted at once. It is worth being clear-eyed about how finished that is: the leading payment protocol's claim of final settlement is conditional on institutions in the critical path, and the leading authorization standard only added machine-initiated payments recently. Half-built, moving, and the only thing moving.</p>
+<p class="av-bill"><b>Its physical bill:</b> almost none. A payment is a ledger entry, and ledger capacity is abundant. This is the only block on the map with no meaningful physical cost &mdash; and that absence is a finding, not a gap in the research.</p>
+
+<h3 id="av-s8">Autonomy &mdash; how much, and how fast</h3>
+
+<p>Two different things get talked about as one.</p>
+<p>How much an agent may commit is a question about <strong>size</strong>. How quickly it may commit is a question about <strong>rate</strong>. Every control we know how to write handles the first and ignores the second, because for people the second never mattered.</p>
+<p>A thousand-euro limit means nothing if it can be spent a thousand times a second.</p>
+<p>That is not a detail to be patched later. A size limit without a rate limit is not a limit at all, and almost every permission system in existence is a size limit.</p>
+<p class="av-bill"><b>Its physical bill:</b> reasoning compute. The more autonomy an agent has, the longer it deliberates before acting &mdash; and deliberation is the fastest-growing line in the whole consumption bill.</p>
+
+<h3 id="av-s9">Governance &mdash; who answers when it goes wrong</h3>
+
+<p>Because the agent cannot be punished, responsibility climbs to whoever deployed it. That sounds like it settles the question. It opens four.</p>
+<p><strong>The chain has five links.</strong> An agent runs on one company's model, inside another company's framework, on a third's infrastructure, acting for a user, calling a fifth company's tool. When it causes harm, there is no settled doctrine for dividing the blame. Ordinary software has contracts and product liability; here the chain is longer and no single link controls the behaviour that emerges.</p>
+<p><strong>Proving what happened is unusually hard.</strong> Months later, to someone who was not there, you need a record that exists, that could not have been altered, and that can be read. And the normal fallback is unavailable: because these systems are not deterministic, "reproduce it and show me" proves nothing. The record is the only evidence there will ever be, which means it has to be kept always, not from the moment you start to suspect.</p>
+<p><strong>Undoing things assumes human timescales.</strong> Chargebacks, cooling-off periods, statutory notice &mdash; all of it exists because a person takes days to notice a problem. An agent can enter and settle thousands of commitments before anyone looks.</p>
+<p><strong>And the genuinely new one: behaviour changes without anyone changing it.</strong> The model is updated. A tool it calls starts answering differently. The context is not what it was. "It was compliant when we deployed it" quietly stops being true while nobody touches anything.</p>
+<p>That last one has a consequence that runs through the rest of this page. It means governance cannot be a certificate issued once. It has to be <strong>continuous</strong> &mdash; every claim already made has to keep being checked against what becomes known later.</p>
+<p class="av-bill"><b>Its physical bill:</b> surveillance compute, and it is the least obvious and largest on the map. Watching what you already claimed costs more than claiming it, and it grows with the number of live commitments you are carrying, not with what you produce. It is a stock, not a flow.</p>
+
+<h3 id="av-s10">Two more, named and left out</h3>
+
+<p>There are two further blocks that belong in any honest map of this and are not measured here: <strong>negotiation and coordination</strong> &mdash; how agents reach agreement without a person arbitrating &mdash; and <strong>disposition</strong> &mdash; what an agent's standing tendencies are, and whether they are stable.</p>
+<p>They are left out for one reason, and it is the same rule applied everywhere else on this page: their physical cost has not been characterised, so putting them on a map that is about physical cost would be decoration. They come back when there is something real to say.</p>
+</div>
+
+<hr class="av-rule">
+
+<div class="av-wrap">
+<h2 id="av-p3" class="av-part">Part III · The loop</h2>
+<h3 id="av-s11">Everything above is paid for downstairs</h3>
+
+<p>Read back through the five blocks and look only at the last line of each.</p>
+<p>Identity needs silicon that can attest. Memory needs the fastest memory there is. Autonomy needs reasoning compute, and more of it the more autonomy you grant. Governance needs surveillance compute that accumulates rather than flows. Payments need almost nothing, which is itself worth knowing.</p>
+<p>So the institutional layer is not floating above the physical one. <strong>It rests on it, and it presses down.</strong></p>
+<p>And here is the turn, which is the reason this page exists:</p>
+
+<blockquote><p><strong>Solving the institutional problems does not relieve the physical pressure. It creates it.</strong> Every identity problem that gets fixed means more agents that can act. Every agent that acts consumes memory, compute and power. The better the institutions get, the harder the floor gets pressed.</p></blockquote>
+
+<p>There is exactly one thing pushing the other way: efficiency. Models get cheaper to run, attention gets cheaper to compute, the same work costs less every year. If efficiency outruns adoption, none of this binds and the whole question is academic.</p>
+<p>It has not been outrunning it. Which is why the rest of this page stops talking about institutions and starts measuring the floor &mdash; how much room is left in each physical thing, how fast each one can be expanded, and which of them runs out first.</p>
+<p>That is a question with a number, and the number has moved twice this month.</p>
+
+<h3 id="av-s12">What is downstairs</h3>
+
+<p>Five things carry that bill. They get talked about as if they were one &mdash; "chips", or "compute", or "the data centres" &mdash; and that is the single biggest source of confusion in the public argument about AI.</p>
+<p>They are not one thing. <strong>They are five separate industries with five different clocks</strong>, and it is the difference between those clocks that decides which one runs out first.</p>
+
+<h4>Chip assembly</h4>
+<p>A modern AI chip is not a chip. It is several pieces mounted together: the processor on one side, stacks of memory beside it, all sitting on a shared slab of silicon that lets them talk to each other at enormous speed. Putting those pieces together is its own manufacturing step, in its own factories, and it is the narrowest point in the whole chain. Almost all of the world's capacity for it goes to AI.</p>
+<p>Expanding it takes four things and each one takes time: cleanroom space, the bonding machines themselves &mdash; which have their own waiting list running into quarters &mdash; installing them, and qualifying them.</p>
+<p>Then there is yield, which is where it usually goes wrong. The pieces heat up and expand, but silicon and substrate expand by different amounts, so the assembly warps. A warped package is scrap. That problem, not any shortage of chips, is what delayed a whole generation of NVIDIA accelerators in 2024.</p>
+<p class="av-bill"><b>Time to expand:</b> 12 to 24 months.</p>
+
+<h4>Memory</h4>
+<p>The memory that feeds an AI chip is stacked &mdash; several layers of memory one on top of another, connected by holes drilled straight down through the silicon, and placed right next to the processor that uses it. That closeness is the point. It is what gives the bandwidth.</p>
+<p>Expanding it needs two different capacities at the same time, and they are not the same business. You need memory fab capacity, which is a two-to-three year investment cycle. And you need stacking and qualification capacity, which is a separate thing entirely &mdash; and whose yield gets worse the higher you stack. Twelve floors is much harder than eight.</p>
+<p>There is a detail almost nobody mentions: a wafer given over to this kind of memory produces far fewer sellable bits than one making ordinary memory, because the stacking eats area. So growing the supply of AI memory <em>reduces</em> the supply of the normal kind.</p>
+<p class="av-bill"><b>Time to expand:</b> 18 to 36 months &mdash; the longest of the tight group.</p>
+
+<h4>Renting space</h4>
+<p>This one is not physical at all, which is why it confuses people. The buildings exist and they have power. They already have an owner.</p>
+<p>Whoever expects to receive chips a year from now signs the lease today, because waiting means there will be nothing left. So space gets committed long before it gets filled &mdash; nine to nineteen months between signature and actual load, with the result that a market can be fully leased and half empty at the same time. One company had barely a fifth of what it had contracted actually running.</p>
+<p>What matters about this one is that nothing has to be built for it to ease. You wait for contracts to turn over. It is the only one of the five whose relief is measured in months rather than years.</p>
+<p class="av-bill"><b>Time to expand:</b> 9 to 19 months &mdash; a contract cycle.</p>
+
+<h4>Powered capacity</h4>
+<p>This is the one the public argument is loudest about, and it is four problems wearing one name. Only one of them is the building.</p>
+<p>You need land near enough electricity. You need a place in the queue to connect to the grid, which in some regions runs past three years. You need transformers, whose delivery times have reached five years. And then you need to build the thing and cool it.</p>
+<p>The grid queue is the part that governs, and it varies brutally from region to region &mdash; some areas are effectively closed while others have room. Any national average hides that completely.</p>
+<p>One thing worth holding onto when you read that data centres sit half empty: a serious one is built with redundancy, backup systems that exist precisely so they are never used. Part of that idle capacity is design, not waste.</p>
+<p class="av-bill"><b>Time to expand:</b> 2 to 7 years &mdash; the slowest thing on the map.</p>
+
+<h4>Silicon wafers</h4>
+<p>The famous one. Building a leading-edge chip factory costs tens of billions and takes over three years, which makes it sound like the obvious bottleneck.</p>
+<p>It is not, and the reason is simple: <strong>AI is a small customer.</strong> It consumes something like an eighth of the world's most advanced wafer capacity. Phones and everything else take the rest.</p>
+<p>So nothing has to be built. Capacity has to be reallocated, by outbidding the phone maker &mdash; which is much faster than putting up a factory, though not instant, because changing what a fab makes means requalifying processes and the commitments are signed quarters ahead.</p>
+<p>The thing to watch: if AI ever took 80 to 85% of a leading node, that reallocatable slack would be gone and wafers would start to bind like the rest.</p>
+<p class="av-bill"><b>Time to expand:</b> 24 to 36 months for new capacity &mdash; but months to reallocate what already exists.</p>
+
+<p>Five industries, and the fastest of them eases in nine months while the slowest takes seven years. That spread is not a detail. It is the reason one of them, and not the others, is about to be the thing that runs out &mdash; and working out which one is a question with an actual answer.</p>
+</div>
+
+<hr class="av-rule">
+
+<div class="av-wrap">
+<h2 id="av-mech">How to read it</h2>
+<h3 id="av-ideas">Five ideas and that is all</h3>
+
+<p>This section does not change. It is the mechanism, and the mechanism is the same today as it will be in a year.</p>
+
+<h4>1 · What matters is what is left, not what there is</h4>
+<p>What matters is not how much electricity a country produces, but how much it produces divided by how much it uses. A two-hundred-table restaurant with every table taken is exactly as full as a ten-table one with ten taken. That ratio is what we call <strong>slack</strong>.</p>
+
+<h4>2 · There are two clocks</h4>
+<p>Demand grows at one rate and capacity at its own. Only the difference matters. If capacity is slower, the margin shrinks to zero. If it is faster, that thing stops being a problem forever.</p>
+
+<h4>3 · The winner is whichever hits zero first, and it is not the slowest to fix</h4>
+<p>Building a power plant takes years; expanding an assembly line takes months. Intuition says electricity must therefore be the problem. But <strong>how long something takes to fix tells you nothing about when it breaks</strong>. Slow with plenty of margin holds for years; fast with no margin breaks tomorrow.</p>
+
+<!-- Idea 4 restaurada (dictamen operador 16-sep, corrección de su propia nota §2):
+     la receta no enuncia lo que contradice — sin la 4 el lector llega sin saber qué
+     receta ni por qué importa. Se enuncia CON su condición pegada, incitable sin ella.
+     El keyaside viejo NO vuelve: su contenido vive en el segundo párrafo. -->
+<h4>4 · How much demand grows barely matters</h4>
+<p>Demand rises for everything at once, so it shrinks every margin by the same proportion &mdash; and that does not change which one is smallest. Demand is the tide; slack is the seabed. The tide decides <em>when</em> the boat runs aground, the seabed decides <em>where</em>.</p>
+<p>That holds only while every unit of demand arrives with the same recipe: so much chip, so much memory, so much power, in fixed proportion. It has stopped doing that &mdash; which is what <a href="#av-receta">the section after next</a> is about.</p>
+
+<h4>5 · Build time is the lag on the response</h4>
+<p>When something runs short its price rises, and price attracts money to build more. But that money takes exactly as long to become capacity as the construction takes. What expands in three months cures itself; what takes four years cannot respond within four years.</p>
+
+<blockquote><p>The bottleneck moves toward whichever link has the longest build time, and gets stuck there.</p></blockquote>
+</div>
+
+<hr class="av-rule">
+
+<!-- COSTURA (17-sep): este wrap casa con el cerrador del final de Sources. En el
+     artículo ORIGINAL un solo av-wrap abarcaba de «How to read it» a Sources (con el
+     av-wide del mapa partiéndolo); la reestructura se llevó el abridor y dejó el
+     cerrador — datos→Sources quedó sin columna (regresión visual 16-sep). Hoy el mapa
+     vive en la Parte II: un único wrap reproduce la geometría vieja sin nada que lo
+     parta. La estructura del punto de empalme SE LEE antes de cortar, siempre. -->
+<div class="av-wrap">
+<h2 id="av-datos">What the data says</h2>
+<h3 id="av-tied">Four tied and one alone in the clear</h3>
+
+<!-- Solo la FECHA: una fecha no caduca, una cuenta de días sí (dictamen 16-sep). El
+     contador vuelve cuando se calcule del as_of más antiguo (38-03B). -->
+<div class="av-meta" style="margin:0 0 22px;border-bottom:0;padding-bottom:0"><span>Oldest data it rests on <b class="av-old">Dec 2025</b></span></div>
+
+<div class="av-vivo" data-p="grupos">
+  <div class="av-vhead">
+    <span class="av-vtag">Live</span>
+    <span class="av-vdate">Reviewed 13 Sep 2026 · changed once</span>
+  </div>
+  <p>Four constraints land between 1.57 and 1.80 on the tightness index. The fifth — wafers — sits at 2.73, 52% above them<a class="av-cite" href="#av-r6">[6]</a><a class="av-cite" href="#av-r7">[7]</a>.</p>
+  <p>Within the four <strong>there is no defensible order</strong>. Powered capacity is the extreme case: its range runs from 1.49 to 1.99, which <em>overlaps all three of the others entirely</em>. It could be the tightest or the slackest of the four, and the available data cannot tell you which.</p>
+  <p>Naming one of them "the" bottleneck would be inventing a precision the data does not have.</p>
+  <button class="av-vbtn" type="button" data-t="grupos">See history</button>
+  <div class="av-vhist" data-h="grupos" hidden>
+    <ol>
+      <li>
+        <time>13 Sep 2026 — previous version, corrected the same day</time>
+        <q>There is 58% of separation between the tight group — assembly, renting space, memory — and the slack one: the space existing, and silicon wafers.</q>
+        <span class="av-why"><b>Why it changed:</b> powered capacity went from 2.70 to 1.80 once the calculation was corrected, so it left the slack group and joined the tight one. A 58% gap between two groups became a 52% gap between four constraints and one.</span>
+      </li>
+    </ol>
+  </div>
+</div>
+
+<p>Why sites look full while sitting half empty is documented: companies sign the lease long before they have the chips, and the space takes between nine and nineteen months to fill from signature<a class="av-cite" href="#av-r3">[3]</a>. One company had only 21% of what it had contracted actually running<a class="av-cite" href="#av-r4">[4]</a>. The head of one of the largest technology companies in the world described the problem not as a shortage of chips but as a shortage of <em>warm shells</em> to plug them into<a class="av-cite" href="#av-r2">[2]</a>.</p>
+
+<h3 id="av-moved">And the bottleneck has moved before</h3>
+
+<p>The most solid thing on this map is not a prediction: it is an observation somebody else already published.</p>
+
+<blockquote>
+  <p>"As TSMC expanded its assembly capacity through 2025, this bottleneck eased… As assembly loosened, memory tightened."</p>
+  <cite>Epoch AI, March 2026 <a class="av-cite" href="#av-r6">[6]</a></cite>
+</blockquote>
+
+<p>That is the fifth idea happening in the real world: one constraint eased, the one next to it absorbed the tension, and the pinch point moved. There is a whole sequence documented since 2023, hopping from link to link.</p>
+
+<div class="av-vivo" data-p="prediccion">
+  <div class="av-vhead">
+    <span class="av-vtag">Prediction</span>
+    <span class="av-vdate">Issued 13 Sep 2026 · resolves Mar 2028</span>
+  </div>
+  <p>Over the next eighteen months, <strong>of the five constraints only assembly could begin to ease</strong> — its expansion time is 12 to 24 months, and only the bottom half of that range fits inside the window, and only if the build was already under way. The other four do not make it. The tight group stays tight and the bottleneck rotates inside it.</p>
+  <button class="av-vbtn" type="button" data-t="prediccion">See criteria</button>
+  <div class="av-vhist" data-h="prediccion" hidden>
+    <ol>
+      <li>
+        <time>How it gets scored</time>
+        <q>The indicator is the growth of world HBM memory supply in 2026. If it grew 40% or more, memory leaves the tight group and this prediction weakens. If it grew less than 37%, it is confirmed.</q>
+        <span class="av-why"><b>Status today:</b> no data. The figure only exists in paid reports, so the central claim of this map currently rests on a number we have not checked. When it arrives it will appear here with its date.</span>
+      </li>
+    </ol>
+  </div>
+</div>
+
+<hr class="av-rule">
+
+<h2 id="av-receta">The recipe is changing</h2>
+<h3 id="av-measured">The last thing we measured, and why we are not using it yet</h3>
+
+<div class="av-vivo" data-p="receta">
+  <div class="av-vhead">
+    <span class="av-vtag">Live</span>
+    <span class="av-vdate">Measured 14 Sep 2026 · new</span>
+  </div>
+  <p>There is a way to see this with no arithmetic at all. NVIDIA sells two consecutive generations of the same system, the B200 and the B300. They do <em>exactly</em> the same amount of computation: 2,250 trillion operations per second, the identical figure on both. Memory goes from 192 to 288 gigabytes<a class="av-cite" href="#av-r10">[10]</a>.</p>
+  <p><strong>Fifty per cent more memory for the same compute, in a single generation.</strong> Nobody asked for more computing power: they asked for more room to keep things in.</p>
+  <p>And it is not one company's call. NVIDIA's GB300 and AMD's MI355X ended up on the same three numbers — 288 gigabytes, the same compute, the same 1,400 watts<a class="av-cite" href="#av-r11">[11]</a>. Two design teams that do not talk to each other landed on the same point, which suggests the ratio is not something a vendor picks: it is set by what the work needs.</p>
+  <p>And the work that needs it is agents. Almost everything that makes an agent different from a chatbot is memory-hungry and compute-cheap: keeping a long conversation alive, taking fifty steps instead of one, remembering what it did last week. A chatbot answers and forgets. An agent has to keep everything it has already done present.</p>
+  <button class="av-vbtn" type="button" data-t="receta">See history</button>
+  <div class="av-vhist" data-h="receta" hidden>
+    <ol>
+      <li>
+        <time>14 Sep 2026 — first version</time>
+        <q>This section is new. Before it, the text claimed without qualification that demand cancels out of the ordering.</q>
+        <span class="av-why"><b>Why it was added:</b> a reader asked what would happen if agents needed far more memory, since that would hit a single link. They were right: the claim held only for the size of demand, not for its shape, and that condition had never been written down.</span>
+      </li>
+    </ol>
+  </div>
+</div>
+
+<div class="av-keyaside">
+  <h5>What this would change, and why we have not done it</h5>
+  <p>Feed this measurement into the model and memory stops being tied and becomes the tightest constraint, alone. It would be a far cleaner headline than the one we have.</p>
+  <p><strong>We have not done it, and the reason is a problem with our own numbers.</strong> Of the five figures we compare, memory's comes from a bank's forecast that already includes an estimate of future demand; the other four are supply figures to which we add the demand estimate ourselves. Those are two different things sitting in the same table. Applying the correction to four and not the fifth — using as the criterion the very problem we have not solved — would produce a confident and probably wrong answer.</p>
+  <p>So the measurement is done, published here, and waiting. When all five figures are built the same way it gets applied, and this page will say so.</p>
+</div>
+
+<!-- «Ways out» (15-sep): tras la receta A PROPÓSITO — la receta muestra la demanda
+     empujando hacia la memoria; esta sección muestra la oferta tapada. Las dos
+     flechas juntas son el argumento. El "details open" es deliberado: es contenido,
+     no nota al pie. -->
+<hr class="av-rule">
+
+<h2 id="av-exits">Ways out</h2>
+<h3 id="av-routes">Four are tied. Only one has nowhere to go.</h3>
+
+<p>Everything above measures how tight each link is <em>today</em> and how fast its supply is growing. That is a photograph, and photographs move — this one has moved twice in a week.</p>
+
+<p>There is a different question that does not depend on any of our numbers: <strong>when a link runs short, how many separate ways are there out?</strong> Not how long the fix takes — how many independent fixes exist at all. Answer that and you learn something the index cannot tell you, because it survives being wrong about the index.</p>
+
+<div class="av-acc" style="margin:26px 0">
+  <details open>
+    <summary><span class="av-q">The five</span>How each link gets relieved, and how many routes it has</summary>
+    <div class="av-body">
+      <p><b>Renting space</b> — Nothing is built and nobody is asked. Leases expire, hoarded capacity comes back to market, and the squeeze eases on its own within a contract cycle. <b>Its relief needs only time.</b></p>
+      <p><b>Silicon wafers</b> — AI uses 11–12% of the most advanced capacity; phones use most of the rest. Relief is outbidding the phone maker, not building a fab. <b>One route, and it is a price.</b></p>
+      <p><b>Chip assembly</b> — Several technology variants that are not the same product, more than one company able to do it, and something the others cannot claim: <b>it has already been relieved once</b>, in 2025, and a third party documented it happening<a class="av-cite" href="#av-r6">[6]</a>.</p>
+      <p><b>Powered capacity</b> — The slowest clock on the map, two to seven years. But it is slow in a thousand places at once: generate on site, build in a region with a shorter grid queue, shift load, go abroad. <b>Many routes, all slow, all independent of each other.</b></p>
+      <p><b>Memory</b> — One route. Stack the chips higher. That is the whole list.</p>
+    </div>
+  </details>
+</div>
+
+<div class="av-vivo" data-p="salidas">
+  <div class="av-vhead">
+    <span class="av-vtag">Live</span>
+    <span class="av-vdate">Measured 15 Sep 2026 · new</span>
+  </div>
+  <p>And this August, that one route hit a ceiling with a number on it.</p>
+  <p>You cannot widen a memory stack: there is only so much room beside the processor, and the industry has been stuck at eight stacks per accelerator for two generations. So the only way to add memory is upward. <strong>Upward now has a limit too, and it is 775 microns</strong> — about eight times the thickness of a human hair.</p>
+  <p>The reason is almost comically physical. Under the cooling plate, the memory and the processor are both ground down until bare silicon shows. A processor wafer is 775 microns thick. If the memory stack were taller, it would stand proud of the chip beside it and the assembly would not close. An SK hynix vice-president put it plainly at a conference on 23 August: <em>"that's the kind of limit that we can go up so far, because the logic wafer thickness is also 775 microns"</em><a class="av-cite" href="#av-r12">[12]</a>.</p>
+  <p>There is a technique that would buy room back — bonding the layers directly instead of joining them through tiny solder balls, which reclaims the space the balls take up. <strong>It is not coming in time.</strong> SK hynix has said it will not be ready for the next memory generation, and expects it one generation after that; outside analysts put volume production around 2029–2030<a class="av-cite" href="#av-r12">[12]</a>. NVIDIA's entire next accelerator generation will be stacked the old way.</p>
+  <button class="av-vbtn" type="button" data-t="salidas">See history</button>
+  <div class="av-vhist" data-h="salidas" hidden>
+    <ol>
+      <li>
+        <time>15 Sep 2026 — first version</time>
+        <q>This section is new. Until now the page said four constraints were tied and stopped there.</q>
+        <span class="av-why"><b>Why it was added:</b> "tied" answers which link is tightest today and says nothing about which can get out. Those turn out to be different questions with different answers, and the second one does not depend on our measurements — which makes it the more durable of the two.</span>
+      </li>
+    </ol>
+  </div>
+</div>
+
+<p>Two caps, then. Capped sideways by the space beside the processor, capped upward by the thickness of a wafer, and the tool that lifts the second cap arrives at the end of the decade.</p>
+
+<div class="av-keyaside">
+  <h5>The precise version, because the loose one is wrong</h5>
+  <p>That ceiling does <em>not</em> cap how much memory gets manufactured. Build more plants and more memory exists — that part is only money and time.</p>
+  <p>What it caps is <strong>how many gigabytes fit on one accelerator</strong>. Which is exactly the number that has been climbing: the same chip design now carries 50% more memory than its predecessor for identical compute, and that figure has risen every generation since 2022.</p>
+  <p>So the cap sits on precisely the axis demand is pushing against. That is narrower than "memory is short", and it is the reason the shortage is hard to design around rather than merely expensive.</p>
+</div>
+
+<p>Which gives the asymmetry, and it is the most useful thing on this page:</p>
+
+<blockquote><p>Every link in the chain has more than one way out except one. Assembly has already taken its. Rented space frees itself. Wafers need a higher bid, not a new factory. Power is slow but can be built in a hundred places at once. Memory has a single route &mdash; stack higher &mdash; and this August that route ran into a physical ceiling nobody expects to lift before the end of the decade. It has three suppliers, and all three meet the same ceiling.</p></blockquote>
+
+<p>Memory is also the only one of the five where <strong>every arrow points the same way</strong>. Supply is capped in both directions it could grow. Demand per unit of work is the only one of the five that is rising rather than falling. Everywhere else, at least one arrow points toward relief.</p>
+
+<div class="av-vivo" data-p="rompe">
+  <div class="av-vhead">
+    <span class="av-vtag">Live</span>
+    <span class="av-vdate">Reviewed 15 Sep 2026</span>
+  </div>
+  <p><strong>Two things would break this, and both are live.</strong></p>
+  <p><b>A fourth supplier.</b> China's CXMT began small-batch production of stacked memory in August and listed in Shanghai with plans to give a fifth of its capacity to the product line this year<a class="av-cite" href="#av-r13">[13]</a>. It is building a generation or two behind what a current accelerator needs, and its own schedule has already slipped<a class="av-cite" href="#av-r13">[13]</a>.</p>
+  <p>But be precise about what a fourth name would change. It would add capacity — more memory made, by more hands. <strong>It would not add height.</strong> A newcomer meets the same 775 microns as the incumbents and needs the same technique that is not ready. Concentration is the weaker half of this argument; the ceiling is the half a competitor cannot break.</p>
+  <p><b>A change in how models are built.</b> This is already happening and it cuts the other way: newer attention designs have reduced the memory a model needs per unit of conversation by a factor of between eight and fifty. Set against that, the move toward models that keep far more parameters resident pushes memory demand up. <strong>Right now the two roughly cancel.</strong> That is a tie between two live trends, not a law — if either one stops, the answer moves.</p>
+  <button class="av-vbtn" type="button" data-t="rompe">See history</button>
+  <div class="av-vhist" data-h="rompe" hidden>
+    <ol>
+      <li>
+        <time>15 Sep 2026 — first version</time>
+        <q>New with the section above. Published at the same time as the claim it could falsify, deliberately.</q>
+        <span class="av-why"><b>Why it is here:</b> an argument that names what would break it before anyone else does is worth more than one that waits to be corrected.</span>
+      </li>
+    </ol>
+  </div>
+</div>
+
+<p>One last thing about what this claim is and is not. It rests on no measurement of ours — not the index, not the tightness ranking, none of the figures this page flags as uncertain. It rests on counting routes, and on one number a manufacturer stated in public. <strong>It would survive every figure above being wrong.</strong> That is unusual here, and it is why it sits near the end rather than the beginning: it is the part of the page most likely to still be true in a year.</p>
+
+<hr class="av-rule">
+
+<h2 id="av-inside">Inside each link</h2>
+<h3 id="av-eachlink">What the problem is and how it gets expanded</h3>
+
+<p>The plain-language version of each physical block now lives in Part III, under &ldquo;What is downstairs&rdquo;. What stays here is the technical depth — the precise figures, the terms of art, and each block’s clock — for the reader who asks for it afterwards.</p>
+
+<h4 style="margin-top:34px">The physical world</h4>
+
+<div class="av-acc">
+  <details id="av-b-ensamblaje">
+    <summary><span class="av-q">Assembly</span>What is advanced packaging and why does expanding it take two years?</summary>
+    <div class="av-body">
+      <p>The shared silicon base the pieces sit on is an <b>interposer</b>, and the assembly step has a name: <b>advanced packaging</b>. It is what separates an AI accelerator from an ordinary processor.</p>
+      <p>The generation the warping problem delayed in 2024 was NVIDIA’s <b>Blackwell</b>.</p>
+      <div class="av-how"><span>Hence the lead time</span>12 to 24 months, and only the bottom half of that range fits inside this prediction's horizon.</div>
+    </div>
+  </details>
+  <details id="av-b-hbm">
+    <summary><span class="av-q">HBM memory</span>Why is making more memory not enough?</summary>
+    <div class="av-body">
+      <p>The stacked memory has a name: <b>HBM</b>, high-bandwidth memory — the same term the glossary opens on, with the full technical ladder inside.</p>
+      <div class="av-how"><span>Hence the lead time</span>18 to 36 months — the longest in the tight group, which is why the bottleneck tends to settle here.</div>
+    </div>
+  </details>
+  <details id="av-b-asignacion">
+    <summary><span class="av-q">Renting space</span>Why is everything leased if it is half empty?</summary>
+    <div class="av-body">
+      <p>This constraint is not physical: it is a <b>market</b> one. The space exists and it has power, but it already has an owner — vacancy in the primary US markets is 1.4%, with under 1,500 MW available<a class="av-cite" href="#av-r1">[1]</a>.</p>
+      <div class="av-how"><span>Hence the lead time</span>9 to 19 months, the contract cycle.</div>
+    </div>
+  </details>
+  <details id="av-b-sitio">
+    <summary><span class="av-q">Powered capacity</span>What does it take to build new capacity?</summary>
+    <div class="av-body">
+      <p>One nuance worth holding when you read the “42% unused” figure: a serious data centre is designed with redundancy — backup systems that exist precisely so they are not used. Part of that idle capacity is design, not waste.</p>
+      <div class="av-how"><span>Hence the lead time</span>2 to 7 years. The slowest thing on the map.</div>
+    </div>
+  </details>
+  <details id="av-b-obleas">
+    <summary><span class="av-q">Wafers</span>Why are the chip fabs not the bottleneck?</summary>
+    <div class="av-body">
+      <p>The precise share behind “something like an eighth”: AI consumes around <b>11–12%</b> of the most advanced fab capacity.</p>
+      <div class="av-how"><span>Hence the lead time</span>24 to 36 months for new capacity, but months to reallocate what exists.</div>
+    </div>
+  </details>
+</div>
+
+<hr class="av-rule">
+
+<h2 id="av-honesty">Honesty</h2>
+<h3 id="av-unknowns">What we do not know</h3>
+
+<div class="av-vivo" data-p="flojo">
+  <div class="av-vhead">
+    <span class="av-vtag">Live</span>
+    <span class="av-vdate">Reviewed 13 Sep 2026</span>
+  </div>
+  <p><strong>The number that decides the thesis does not exist publicly.</strong> It is the growth of memory supply in 2026, and it only sits in paid reports.</p>
+  <p><strong>Powered capacity depends on which facility you look at.</strong> In AI-dedicated sites, built with very little redundancy because a training run restarts and a bank transfer does not, the margin lands just above the tight group. In conventional colocation with double redundancy it lands clearly below<a class="av-cite" href="#av-r5">[5]</a><a class="av-cite" href="#av-r9">[9]</a>. They are two different worlds and they fall on opposite sides.</p>
+  <p><strong>A correction published the same day.</strong> An earlier version of this text said the academic study this figure comes from contradicted itself between draft and published version. <b>That was false:</b> only one version exists, and the two numbers are different scenarios within it, with a stated reason for choosing one as central. The error was ours in reading it.</p>
+  <p><strong>Five figures that are not built the same way.</strong> Memory's comes from a bank's forecast that already nets out future demand; the other four are supply figures to which we add demand ourselves. Comparing them as if they were the same thing is the most serious flaw this map currently has, and it comes before every other one: until it is fixed, no new correction can be applied without risking counting the same effect twice. It is declared here before it is solved, on purpose.</p>
+  <p><strong>Almost everything comes from interested parties.</strong> Fab capacities are declared by the manufacturers<a class="av-cite" href="#av-r8">[8]</a>; deficits are estimated by banks that trade in those markets<a class="av-cite" href="#av-r7">[7]</a>. "Sold out" is a commercial claim, not a measurement.</p>
+  <p><strong>Scopes are mixed.</strong> Two figures are United States and three are global. They are compared because there is no alternative, but the comparison is directional.</p>
+  <button class="av-vbtn" type="button" data-t="flojo">See history</button>
+  <div class="av-vhist" data-h="flojo" hidden>
+    <ol>
+      <li>
+        <time>12 Sep 2026 — previous version</time>
+        <q>The weakest point is the physical utilisation coefficient, with no direct public measurement and 16–21 months of age.</q>
+        <span class="av-why"><b>Why it changed:</b> calibrating assembly and memory surfaced a weaker point still — the indicator that decides the thesis turned out to be one with no data at all.</span>
+      </li>
+    </ol>
+  </div>
+</div>
+
+<p>It is worth being precise about what survives this and what does not. The <strong>mechanism</strong> — the pinch migrates toward whatever takes longest to expand and stays there — depends on no measurement of ours: it rests on a handover that already happened and that a third party documented. The <strong>snapshot</strong> does depend on us, and it has already moved once in a single day. The order <em>within</em> the tight group does not hold, which is why it is not claimed. The only thing claimed with numbers is that wafers sit outside the group, and that margin is larger than the error we made.</p>
+
+<hr class="av-rule">
+
+<h2 id="av-fuentes">Sources</h2>
+<h3 id="av-whence">Where each figure comes from</h3>
+<p style="font-size:16px;color:var(--muted)">Every figure on the map carries its measurement date and its strength: <em>measured</em> (counted by a primary source), <em>derived</em> (calculated from other figures) or <em>declared</em> (asserted by an interested party without independent verification).</p>
+
+<ol class="av-refs">
+  <li id="av-r1"><b>CBRE</b> · <em>North America Data Center Trends H1 2026</em> — 1.4% vacancy in primary markets; under 1,500 MW available. <em>Measured · June 2026</em></li>
+  <li id="av-r2"><b>Satya Nadella</b> · BG2 Pod — the bottleneck was not chips but the "warm shells" to plug them into. <em>Declared · November 2025</em></li>
+  <li id="av-r3"><b>Digital Realty</b> · Q1 and Q2 2026 results — 19- and 9-month lag between contract signature and commencement. <em>Declared · June 2026</em></li>
+  <li id="av-r4"><b>CoreWeave</b> · Q2 2025 earnings call — roughly 470 MW active against 2.2 GW contracted. <em>Declared · June 2025</em></li>
+  <li id="av-r5"><b>Guidi et al.</b> (Harvard) · arXiv:2606.05420, and LBNL <em>US Data Center Energy Usage Report 2024</em> — physical utilisation coefficient between 0.48 and 0.70. <em>Derived · April 2025</em></li>
+  <li id="av-r6"><b>Epoch AI</b> · <em>AI Chip Components Explorer</em> — assembly and memory, not wafers, were the 2025 bottleneck; AI consumes over 90% of world advanced packaging and only 11–12% of leading-edge wafers. <em>Derived · March 2026</em></li>
+  <li id="av-r7"><b>Goldman Sachs Research</b> — 5.1% HBM memory deficit in 2026, the most severe shortage in fifteen years. <em>Declared · June 2026</em></li>
+  <li id="av-r8"><b>TrendForce</b> and <b>TSMC</b> (C.C. Wei, shareholder meeting and Q2 2026) — packaging capacity sold out through 2026; supply-demand gap narrowing from 20% to 10%. <em>Declared · June 2026</em></li>
+  <li id="av-r9"><b>EPRI</b>, <b>Grid Strategies</b> (National Load Growth Report 2025, citing Dominion Virginia and Duke Energy) and <b>Microsoft</b> statements on Fairwater Atlanta — measured load factors of 82 to 94% and deliberate omission of on-site generation, UPS and redundant distribution in AI facilities. <em>Measured and declared · 2025–2026</em></li>
+  <li id="av-r10"><b>Lenovo Press</b> (ThinkSystem SR680a V4, LP2264) and <b>NVIDIA</b> (HGX B300 and GB300 NVL72 pages) — 2,250 TFLOPS dense FP16/BF16 per GPU on both B200 and B300, with 192 and 288 GB of HBM respectively. The dense per-GPU figure is only published by the server maker; NVIDIA gives it as a system total and in sparse format. <em>Measured · August 2026</em></li>
+  <li id="av-r11"><b>AMD</b> · official Instinct MI355X datasheet — 2.5 PFLOPS dense FP16/BF16, 288 GB HBM3E, 1,400 W, matching the GB300 on all three figures. <em>Measured · 2025</em></li>
+<li id="av-r12"><b>SK hynix</b> (Jaesik Lee, Hot Chips 2026, 23 August) via <b>Tom's Hardware</b>, and <b>Counterpoint Research</b> — the 775-micron package-height ceiling matching logic wafer thickness; hybrid bonding ruled out for HBM4E and pushed to HBM5, with volume production estimated around 2029–2030; NVIDIA's Vera Rubin generation stacked entirely with the current MR-MUF method. <em>Declared · August 2026</em></li>
+  <li id="av-r13"><b>CXMT</b> via Reuters, DigiTimes and TechPowerUp — small-batch HBM3E production begun August 2026, Shanghai listing, roughly 20% of mass-production capacity earmarked for the HBM3 line in 2026, with the HBM3 timeline reported as slipping. <em>Declared · 2026</em></li>
+</ol>
+
+<p style="margin-top:32px;font-size:15px;color:var(--muted)">Links to each document are added automatically from the indicator register when the source is public and addressable. The ones that are not — paid reports, earnings calls — stay cited without a link, deliberately.</p>
+</div>
+<!-- ARTICLE-FRAGMENT-END -->
+            </div>
+            <!-- ARTÍCULO ES (17-sep): fragmento hermano, mismo montaje (ART-01 lo anticipó).
+                 ids con sufijo -es (unicidad del DOM); data-* sin sufijo (claves por raíz);
+                 hidden hasta que avSetLang lo muestre — sin JS se sirve el EN. La lógica es
+                 initArticle(root, bundle) en article-live.js, un bundle por idioma. -->
+            <div id="agent-economy-article-es" class="av" lang="es" hidden>
+            <!-- ÍNDICE ES: mismo mecanismo — se genera del DOM en article-live.js. -->
+            <div class="av-tocrail" hidden>
+            <nav aria-label="Índice del artículo">
+              <p class="av-toct">Índice</p>
+            </nav>
+            </div>
+            <div class="av-wrap">
+            <div class="av-header">
+              <p class="av-eyebrow">AgentPulse · referencia viva</p>
+              <h1>La economía de agentes, en vivo</h1>
+              <p class="av-standfirst">Qué tiene que existir para que los agentes de IA funcionen de verdad, qué falta ahora mismo, y por qué casi todo el mundo mira el eslabón equivocado de la cadena.</p>
+            </div>
+            
+            <div class="av-vivo" data-p="tesis" id="av-short-es">
+              <div class="av-vhead">
+                <span class="av-vtag">Vivo</span>
+                <span class="av-vdate">Actualizado 16 sep 2026 · tesis viva desde el 13 sep 2026 · corregida 3 veces</span>
+              </div>
+              <p>De las cinco cosas físicas sobre las que corre la economía de agentes, cuatro están tan empatadas que ninguna puede llamarse el cuello de botella. Solo una de ellas <a href="#av-exits-es">no tiene salida</a> &mdash; y este agosto chocó con un techo que la industria no espera levantar antes del final de la década. Todo lo de abajo explica por qué eso importa, empezando desde el principio.</p>
+              <button class="av-vbtn" type="button" data-t="tesis">Ver historial</button>
+              <div class="av-vhist" data-h="tesis" hidden>
+                <ol>
+                  <li>
+                    <time>13 sep 2026 — versión anterior, corregida el mismo día</time>
+                    <q>El cuello de botella no es la electricidad: los centros de datos tienen más holgura que nada en la cadena. Lo apretado es el ensamblaje de chips y la memoria. Tres restricciones apretadas y dos holgadas, con un 58% de separación.</q>
+                    <span class="av-why"><b>Por qué cambió:</b> una revisión crítica encontró dos errores nuestros en el cálculo de la capacidad eléctrica. Usábamos el escenario de centro de datos convencional cuando la fuente daba uno específico de IA, y comparábamos capacidad nominal contra consumo medio en vez de capacidad utilizable contra consumo pico. Con ambos corregidos, la electricidad pasa de holgadísima a empatada con el resto. El grupo apretado pasó de tres a cuatro.</span>
+                  </li>
+                  <li>
+                    <time>12 sep 2026 — versión anterior</time>
+                    <q>El cuello de botella de 2026 no es físico, es contractual: el sustrato está 100% alquilado y entregando el 58% de la carga. Cuando la asignación se despeje, aparece el techo físico en gigavatios, y ese tarda años.</q>
+                    <span class="av-why"><b>Por qué cambió:</b> medir ensamblaje y memoria mostró que el techo físico de los sitios es lo más holgado de la cadena, no el siguiente muro. El orden se invirtió.</span>
+                  </li>
+                  <li>
+                    <time>10 sep 2026 — primera versión</time>
+                    <q>El sitio con electricidad es la restricción vinculante y crece despacio; el cuello de botella ha bajado de la capa institucional al mundo físico y se queda en la energía.</q>
+                    <span class="av-why"><b>Por qué cambió:</b> la investigación separó dos cocientes que parecían uno — poder alquilar espacio, y que el espacio exista — y resultaron ser cosas distintas.</span>
+                  </li>
+                </ol>
+              </div>
+            </div>
+            
+            <p class="av-lead">Esta página contiene dos tipos de contenido y los mantiene separados a propósito. Lo que explica <strong>cómo funcionan las cosas</strong> apenas cambia. Lo que dice <strong>dónde estamos</strong> cambia cada pocas semanas, va marcado en violeta, lleva su propia fecha, y se abre para mostrar qué decía antes y por qué cambió.</p>
+            
+            <p>No hace falta saber nada del tema. Cada cifra tiene su fuente al final.</p>
+            
+            <details class="av-tocm" hidden>
+              <summary>Índice</summary>
+            </details>
+            </div>
+            
+            <hr class="av-rule">
+            
+            <div class="av-wrap">
+            <h2 id="av-p1-es" class="av-part">Parte I · La idea</h2>
+            <h3 id="av-s1-es">Lo que acaba de volverse posible</h3>
+            
+            <p>El software siempre ha hecho lo que le decías. Tú especificabas los pasos; él los ejecutaba. Si te saltabas un paso, fallaba.</p>
+            <p>Eso cambió. A un programa ahora se le puede dar un objetivo en vez de una instrucción, y que él resuelva los pasos. "Búscame un vuelo el jueves que llegue antes de la reunión" no es una lista de instrucciones &mdash; es una descripción de cómo se ve el éxito. El programa decide el resto: qué aerolíneas mirar, qué cuenta como una conexión demasiado justa, si avisarte de que el barato aterriza en otro aeropuerto.</p>
+            <p>Llamemos agente a ese programa. Lo que lo hace agente no es que sea listo. Es que <strong>toma decisiones que tú no especificaste.</strong></p>
+            <p>Y eso cambia lo que una persona puede hacer con él. Puedes encargarle una tarea y dejar de mirar. Suena pequeño. Es todo &mdash; porque en el momento en que dejas de mirar, ya no estás usando una herramienta. Estás <strong>delegando</strong>.</p>
+            
+            <h3 id="av-s2-es">Y delegar es donde se pone interesante</h3>
+            
+            <p>Aquí está la parte que convierte una función en una economía: algo a lo que se le puede encargar una tarea también puede encargarla.</p>
+            <p>Un agente que reserva tu viaje puede contratar a otro agente para revisar los requisitos de visado. Ese puede pagarle a un tercero por acceso a una base de datos. Ninguna de esas transacciones tiene una persona dentro. Cuando dos agentes cierran un trato sin un humano en el circuito, todo lo que acompaña al comercio llega de golpe &mdash; precios, contratos, contrapartes, plazos, disputas y fraude.</p>
+            <p>Eso es la economía de agentes. No IA más lista. <strong>IA que transacciona.</strong></p>
+            
+            <h3 id="av-s3-es">Por qué es más difícil de lo que suena</h3>
+            
+            <p>Delegar ya sabemos. Lo hacemos constantemente &mdash; en empleados, contratistas, abogados, constructores. Funciona, y funciona por cinco cosas en las que nunca pensamos, y todas asumen que la persona en la que delegamos es una persona.</p>
+            <p><strong>Se le puede castigar.</strong> Demandar, despedir, multar, inhabilitar, encarcelar. La posibilidad de la consecuencia es lo que hace que alguien se lo piense dos veces antes de recortar una esquina.</p>
+            <p><strong>Solo hay uno.</strong> La identidad es escasa. La reputación solo significa algo porque no puedes escapar de la tuya.</p>
+            <p><strong>Es lento.</strong> Una persona solo puede hacer cierto daño en una tarde. Cada límite que escribimos &mdash; topes de gasto, umbrales de aprobación, plazos de preaviso &mdash; está calibrado a velocidad humana sin decirlo nunca.</p>
+            <p><strong>Se le puede preguntar después.</strong> ¿Qué hiciste, y por qué? La respuesta es prueba. Se puede contrastar, y se puede usar en su contra.</p>
+            <p><strong>Sabe cuándo algo le queda grande.</strong> Imperfectamente, pero casi siempre.</p>
+            <p>Ahora toma cada una y apúntala a un agente.</p>
+            <p><strong>No se le puede castigar.</strong> Puedes borrarlo. No le importa. No hay ninguna versión de la consecuencia que le alcance, así que no hay ninguna versión de la disuasión.</p>
+            <p><strong>Se puede copiar.</strong> Perfectamente, un millón de veces, gratis. Átale una reputación a un agente y no vale nada: quemas uno, arrancas el siguiente. La escasez de identidad hacía un trabajo invisible, y ya no está.</p>
+            <p><strong>No es lento.</strong> Miles de acciones por segundo. Un límite de gasto sin límite de ritmo no es un límite.</p>
+            <p><strong>Su relato de sí mismo no es prueba.</strong> Pregúntale a un agente por qué hizo algo y obtienes una explicación plausible, generada ahora, de una decisión tomada antes. Y como estos sistemas no son deterministas, "córrelo otra vez y mira" tampoco resuelve nada.</p>
+            <p><strong>No sabe con fiabilidad cuándo algo le queda grande.</strong> Esta es la que pilla a la gente, porque una respuesta equivocada y segura de sí misma se ve exactamente igual que una correcta y segura de sí misma.</p>
+            
+            <h3 id="av-s4-es">¿Entonces qué se puede delegar de verdad?</h3>
+            
+            <p>La respuesta honesta hoy: <strong>aquello en lo que equivocarse sale barato.</strong></p>
+            <p>Redactar, resumir, buscar, ordenar, monitorizar, primeras pasadas de casi cualquier cosa. Todas tareas donde un error cuesta un poco de tiempo y nada más.</p>
+            <p>Lo que no se puede delegar no es lo que a los agentes se les da mal. Es lo que necesita una de esas cinco garantías &mdash; cualquier cosa donde equivocarse cuesta dinero que no recuperas, compromisos que no puedes deshacer, o daño a alguien que después no tiene con quién reclamar.</p>
+            <p>Vale la pena decirlo claro, porque casi siempre se dice mal:</p>
+            
+            <blockquote><p><strong>El límite de la delegación no es la capacidad. Es el recurso.</strong> Los agentes ya pueden hacer un montón de cosas que no les dejamos hacer, porque no hay forma de resarcirse cuando las hacen mal.</p></blockquote>
+            
+            <p>Lo que significa que el trabajo de construir la economía de agentes no va principalmente de mejores modelos. Va de <strong>construir sustitutos de cinco cosas que una persona te da gratis.</strong></p>
+            </div>
+            
+            <hr class="av-rule">
+            <div class="av-wrap">
+            <h2 id="av-p2-es" class="av-part">Parte II · Lo que tiene que existir</h2>
+            
+            <p>Esos sustitutos no viven en un solo sitio. Se apilan.</p>
+            <p>Abajo del todo está el mundo físico &mdash; los chips, la memoria, los edificios, la electricidad. Encima hay una capa de instituciones que en su mayoría no existe todavía: identidad, memoria, pagos, autonomía, gobernanza. Cada una tiene un problema genuinamente sin resolver, y cada una, cuando se resuelva, mandará una factura al piso de abajo.</p>
+            </div>
+            
+            <!-- ====================== MAP ====================== -->
+            <div class="av-wide">
+            <div class="av-mapwrap">
+              <div class="av-mapscroll">
+                <svg viewBox="0 -34 900 504" role="img" aria-label="Mapa interactivo de cuatro capas de la economía de agentes. Cada bloque se puede tocar para ver su detalle.">
+                  <defs>
+                    <marker id="av-arrow-es" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+                      <path d="M0,0 L8,4 L0,8 z" fill="var(--accent)" opacity="0.7"/>
+                    </marker>
+                    <linearGradient id="av-scale-es" x1="0" y1="0" x2="1" y2="0">
+                      <stop offset="0" stop-color="var(--accent)"/>
+                      <stop offset="1" stop-color="var(--av-bar)"/>
+                    </linearGradient>
+                  </defs>
+                  <!-- leyenda de escala: los índices no se leen solos — violeta = apretado,
+                       gris = holgado; el mismo código de color de los números de los bloques -->
+                  <g class="av-legend" aria-hidden="true">
+                    <!-- OJO: .av-ml fija text-anchor:start por CSS y pisa el atributo — el anclaje
+                         va en style inline, que gana la cascada -->
+                    <text class="av-ml" x="884" y="-22" style="text-anchor:end">EL NÚMERO = ÍNDICE DE HOLGURA · MENOR = APRIETA ANTES</text>
+                    <text class="av-ml" x="696" y="-5" style="text-anchor:end;fill:var(--accent)">APRETADO 1.57</text>
+                    <rect x="704" y="-12" width="112" height="7" rx="2" fill="url(#av-scale-es)"/>
+                    <text class="av-ml" x="824" y="-5">2.73 HOLGADO</text>
+                  </g>
+                  <text class="av-ml" x="16" y="16">CAPA 0 · POR QUÉ CRECE LA DEMANDA</text>
+                  <g class="av-node" data-k="demanda" tabindex="0" role="button" aria-label="Demand for intelligence">
+                    <rect class="av-bxa av-hit" x="16" y="26" width="868" height="46" rx="4"/>
+                    <text class="av-tb" x="450" y="47">Demanda de inteligencia</text>
+                    <text class="av-m" x="450" y="63">CUÁNTOS AGENTES × CUÁNTO HACE CADA UNO × CUÁNTO PIENSA × CUÁNTO SE COMPRUEBA</text>
+                  </g>
+            
+                  <text class="av-ml" x="16" y="106">CAPAS 2 · 3 — LAS INSTITUCIONES QUE FALTAN</text>
+                  <g class="av-node" data-k="identidad" tabindex="0" role="button" aria-label="Identity and trust">
+                    <rect class="av-bxt av-hit" x="16" y="116" width="166" height="62" rx="4"/>
+                    <text class="av-t" x="99" y="146">Identidad</text><text class="av-t" x="99" y="163">y confianza</text>
+                  </g>
+                  <g class="av-node" data-k="memoria" tabindex="0" role="button" aria-label="Memory and context">
+                    <rect class="av-bxt av-hit" x="192" y="116" width="166" height="62" rx="4"/>
+                    <text class="av-t" x="275" y="146">Memoria</text><text class="av-t" x="275" y="163">y contexto</text>
+                  </g>
+                  <g class="av-node" data-k="pagos" tabindex="0" role="button" aria-label="Payments and settlement">
+                    <rect class="av-bxt av-hit" x="368" y="116" width="166" height="62" rx="4"/>
+                    <text class="av-t" x="451" y="142">Pagos y</text><text class="av-t" x="451" y="159">liquidación</text>
+                    <text class="av-m" x="451" y="174">SIN FACTURA FÍSICA</text>
+                  </g>
+                  <g class="av-node" data-k="autonomia" tabindex="0" role="button" aria-label="Autonomy and control">
+                    <rect class="av-bx av-hit" x="544" y="116" width="166" height="62" rx="4"/>
+                    <text class="av-t" x="627" y="146">Autonomía</text><text class="av-t" x="627" y="163">y control</text>
+                  </g>
+                  <g class="av-node" data-k="gobernanza" tabindex="0" role="button" aria-label="Governance and accountability">
+                    <rect class="av-bx av-hit" x="720" y="116" width="164" height="62" rx="4"/>
+                    <text class="av-t" x="802" y="146">Gobernanza</text><text class="av-t" x="802" y="163">y cuentas</text>
+                  </g>
+            
+                  <!-- Aristas SEMÁNTICAS en ángulo recto (14-sep): cada institución apunta a la
+                       factura física que su propio panel declara — Memory → HBM («the same tight
+                       block on the map»), Identity/Autonomy/Governance → Silicon wafers (attestation,
+                       reasoning compute, surveillance compute: todo silicio). Payments NO lleva
+                       arista A PROPÓSITO: su ausencia de factura física es el argumento del bloque.
+                       Las curvas anteriores eran decorativas y cruzaban donde no era (identity→HBM,
+                       memory→powered capacity). -->
+                  <path class="av-edge" d="M275,178 V246 H451 V262" marker-end="url(#av-arrow-es)"/>
+                  <path class="av-edge" d="M99,178 V196 H748 V262" marker-end="url(#av-arrow-es)"/>
+                  <path class="av-edge" d="M627,178 V210 H775 V262" marker-end="url(#av-arrow-es)"/>
+                  <path class="av-edge" d="M802,178 V262" marker-end="url(#av-arrow-es)"/>
+                  <text class="av-m" x="450" y="232" style="fill:var(--accent)">CADA DECISIÓN DE AQUÍ ARRIBA TIENE FACTURA FÍSICA AHÍ ABAJO</text>
+            
+                  <text class="av-ml" x="16" y="256">CAPA 1 — EL MUNDO FÍSICO · MENOR = APRIETA ANTES</text>
+                  <g class="av-node" data-k="cowos" tabindex="0" role="button" aria-label="Chip assembly">
+                    <rect class="av-bxa av-hit" x="16" y="266" width="166" height="96" rx="4"/>
+                    <text class="av-t" x="99" y="292">Ensamblaje</text><text class="av-t" x="99" y="309">de chips</text>
+                    <text class="av-numa" x="99" y="336">1.57</text>
+                    <text class="av-m" x="99" y="352" style="fill:var(--accent)">APRETADO</text>
+                  </g>
+                  <g class="av-node" data-k="sitio-c" tabindex="0" role="button" aria-label="Renting space">
+                    <rect class="av-bxa av-hit" x="192" y="266" width="166" height="96" rx="4"/>
+                    <text class="av-t" x="275" y="292">Espacio</text><text class="av-t" x="275" y="309">en alquiler</text>
+                    <text class="av-numa" x="275" y="336">1.62</text>
+                    <text class="av-m" x="275" y="352" style="fill:var(--accent)">APRETADO</text>
+                  </g>
+                  <g class="av-node" data-k="hbm" tabindex="0" role="button" aria-label="HBM memory">
+                    <rect class="av-bxa av-hit" x="368" y="266" width="166" height="96" rx="4"/>
+                    <text class="av-t" x="451" y="292">Memoria</text><text class="av-t" x="451" y="309">(HBM)</text>
+                    <text class="av-numa" x="451" y="336">1.70</text>
+                    <text class="av-m" x="451" y="352" style="fill:var(--accent)">APRETADO</text>
+                  </g>
+                  <g class="av-node" data-k="sitio-f" tabindex="0" role="button" aria-label="Powered capacity">
+                    <rect class="av-bxa av-hit" x="544" y="266" width="166" height="96" rx="4"/>
+                    <text class="av-t" x="627" y="292">Capacidad</text><text class="av-t" x="627" y="309">eléctrica</text>
+                    <text class="av-numa" x="627" y="336">1.80</text>
+                    <text class="av-m" x="627" y="352" style="fill:var(--accent)">APRETADO</text>
+                  </g>
+                  <g class="av-node" data-k="silicio" tabindex="0" role="button" aria-label="Silicon wafers">
+                    <rect class="av-bx av-hit" x="720" y="266" width="164" height="96" rx="4"/>
+                    <text class="av-t" x="802" y="292">Obleas</text><text class="av-t" x="802" y="309">de silicio</text>
+                    <text class="av-num" x="802" y="336">2.73</text>
+                    <text class="av-m" x="802" y="352">HOLGADO</text>
+                  </g>
+            
+                  <text class="av-ml" x="16" y="396">NO ES RESTRICCIÓN — ALIVIA, NO LIMITA</text>
+                  <g class="av-node" data-k="serving" tabindex="0" role="button" aria-label="Serving software">
+                    <rect class="av-bxd av-hit" x="16" y="406" width="868" height="42" rx="4"/>
+                    <text class="av-t" x="450" y="432" style="fill:var(--muted)">El software que sirve los modelos · cada mejora aquí resta demanda a todo lo de arriba</text>
+                  </g>
+                </svg>
+              </div>
+              <p class="av-maphint">Toca cualquier bloque para su detalle &middot; los números se explican en la Parte III</p>
+              <div class="av-detail" id="av-detail-es"></div>
+            </div>
+            </div>
+            
+            
+            <div class="av-wrap">
+            <h3 id="av-s5-es">Identidad &mdash; el problema de la copia</h3>
+            
+            <p>Probar quién eres se resolvió hace décadas. Ese no es el problema.</p>
+            <p>El problema es que un agente nunca actúa por sí mismo. Actúa por alguien. Así que la pregunta nunca es "qué programa es este" &mdash; es <strong>bajo la autoridad de quién actúa, y cuánta.</strong></p>
+            <p>Y el problema de la copia inutiliza la respuesta obvia. Si la identidad es una propiedad del programa, se puede duplicar un millón de veces y la palabra deja de significar algo. Sea lo que sea la identidad para un agente, no puede ser un nombre. Tiene que ser una <strong>concesión</strong>: esto puede gastar hasta tanto, en esto, hasta esta fecha &mdash; en una forma que el sistema de un desconocido pueda comprobar sin llamar a nadie.</p>
+            <p>Luego viene la mitad difícil, y es más rara de lo que parece.</p>
+            <p>Todo nuestro aparato para retirar autoridad funciona por amenaza. Rompe los términos y te pasa algo malo, así que no los rompes. <strong>A un agente no se le puede amenazar.</strong> Así que la autoridad no puede retirarse castigando &mdash; tiene que agotarse sola.</p>
+            <p>Permisos que caducan, en vez de permisos que se revocan. Esa es una forma genuinamente distinta de construir un sistema, y casi nada está construido así hoy.</p>
+            <p class="av-bill"><b>Su factura física:</b> silicio que puede probar qué código está corriendo de verdad &mdash; atestación. Cómputo especializado, no cómputo genérico.</p>
+            
+            <h3 id="av-s6-es">Memoria &mdash; qué guarda, y quién la paga</h3>
+            
+            <p>Un agente que olvida todo entre una tarea y la siguiente es inútil. Uno que recuerda todo es caro y peligroso.</p>
+            <p>Las preguntas institucionales son qué persiste, quién puede leerlo, y quién responde cuando se filtra. Son reales y en su mayoría sin respuesta.</p>
+            <p>Pero este es también el bloque donde la estructura entera de esta página se asoma por primera vez, así que vale la pena frenar. <strong>Recordar significa mantener datos en memoria rápida</strong>, y la memoria rápida es lo más escaso de toda la cadena.</p>
+            <p>Lo que convierte una decisión de diseño aparentemente abstracta &mdash; ¿cuánto contexto debería llevar este agente? &mdash; en algo muy concreto. Es una decisión de compra de hardware. Siempre lo fue. Nadie lo escribe así.</p>
+            <p class="av-bill"><b>Su factura física:</b> HBM. El mismo bloque apretado que aparece más abajo en esta página.</p>
+            
+            <h3 id="av-s7-es">Pagos &mdash; una milésima de centavo, mil veces por segundo</h3>
+            
+            <p>Un agente que no puede pagar nada no puede hacer mucho. Puede leer, pero no puede contratar, comprar datos, alquilar cómputo, ni liquidar con otro agente.</p>
+            <p>La explicación habitual de por qué esto es difícil es que los bancos son lentos, y es errónea. Los sistemas de pago instantáneo existen y funcionan &mdash; FedNow, SEPA Instant, UPI. La velocidad no es el obstáculo.</p>
+            <p>Otras dos cosas lo son.</p>
+            <p><strong>El importe.</strong> Todo raíl en uso tiene un suelo: intercambio, comisiones mínimas, el coste de liquidar una sola transacción. Por debajo de cierto importe, procesar un pago cuesta más que el pago. Los agentes quieren pagar por llamada de API, por millar de tokens, por segundo de cómputo &mdash; importes muy por debajo de cualquier suelo que exista. No un poco por debajo. Órdenes de magnitud por debajo.</p>
+            <p><strong>La autorización.</strong> Todo raíl asume un titular de cuenta que es una persona jurídica y que autoriza con intención. Un agente que toma diez mil decisiones por segundo no puede ser eso. "El humano aprobó un presupuesto antes" no es lo mismo que autorización, ni legal ni operativamente, y la diferencia aparece justo cuando algo sale mal.</p>
+            <p>Así que lo que hace falta son tres cosas juntas: <strong>importes muy por debajo del centavo, liquidación final inmediata, y autorización programática y acotada en vez de personal y abierta.</strong></p>
+            <p>Esa combinación es la razón de que los raíles cripto salgan una y otra vez en esta conversación. No porque sean mejores en general &mdash; no lo son &mdash; sino porque los raíles de stablecoins y los protocolos que se construyen sobre ellos son el único sitio donde las tres cosas se están intentando a la vez. Vale la pena tener claro cuán terminado está eso: la promesa de liquidación final del protocolo de pagos líder está condicionada a instituciones en la ruta crítica, y el estándar de autorización líder añadió los pagos iniciados por máquinas hace poco. A medio construir, en movimiento, y lo único que se mueve.</p>
+            <p class="av-bill"><b>Su factura física:</b> casi ninguna. Un pago es un asiento en un libro contable, y la capacidad contable es abundante. Es el único bloque del mapa sin coste físico significativo &mdash; y esa ausencia es un hallazgo, no un hueco de la investigación.</p>
+            
+            <h3 id="av-s8-es">Autonomía &mdash; cuánto, y a qué ritmo</h3>
+            
+            <p>Dos cosas distintas se discuten como si fueran una.</p>
+            <p>Cuánto puede comprometer un agente es una pregunta de <strong>tamaño</strong>. A qué velocidad puede comprometerlo es una pregunta de <strong>ritmo</strong>. Todos los controles que sabemos escribir manejan la primera e ignoran la segunda, porque para las personas la segunda nunca importó.</p>
+            <p>Un límite de mil euros no significa nada si se puede gastar mil veces por segundo.</p>
+            <p>Eso no es un detalle que parchear después. Un límite de tamaño sin límite de ritmo no es ningún límite, y casi todos los sistemas de permisos que existen son límites de tamaño.</p>
+            <p class="av-bill"><b>Su factura física:</b> cómputo de razonamiento. Cuanta más autonomía tiene un agente, más delibera antes de actuar &mdash; y la deliberación es la línea que más rápido crece en toda la factura de consumo.</p>
+            
+            <h3 id="av-s9-es">Gobernanza &mdash; quién responde cuando sale mal</h3>
+            
+            <p>Como al agente no se le puede castigar, la responsabilidad sube hasta quien lo desplegó. Suena a que eso cierra la pregunta. Abre cuatro.</p>
+            <p><strong>La cadena tiene cinco eslabones.</strong> Un agente corre sobre el modelo de una empresa, dentro del framework de otra, en la infraestructura de una tercera, actuando por un usuario, llamando a la herramienta de una quinta. Cuando causa daño, no hay doctrina asentada para repartir la culpa. El software ordinario tiene contratos y responsabilidad de producto; aquí la cadena es más larga y ningún eslabón controla por sí solo el comportamiento que emerge.</p>
+            <p><strong>Probar qué pasó es inusualmente difícil.</strong> Meses después, ante alguien que no estaba, necesitas un registro que exista, que no haya podido alterarse, y que pueda leerse. Y el recurso normal no está disponible: como estos sistemas no son deterministas, "reprodúcelo y enséñamelo" no prueba nada. El registro es la única prueba que va a existir jamás, lo que significa que hay que llevarlo siempre, no desde el momento en que empiezas a sospechar.</p>
+            <p><strong>Deshacer cosas asume escalas de tiempo humanas.</strong> Contracargos, periodos de reflexión, preavisos legales &mdash; todo eso existe porque una persona tarda días en notar un problema. Un agente puede entrar y liquidar miles de compromisos antes de que nadie mire.</p>
+            <p><strong>Y la genuinamente nueva: el comportamiento cambia sin que nadie lo cambie.</strong> El modelo se actualiza. Una herramienta que llama empieza a responder distinto. El contexto ya no es el que era. "Cumplía cuando lo desplegamos" deja de ser verdad en silencio mientras nadie toca nada.</p>
+            <p>Esa última tiene una consecuencia que atraviesa el resto de esta página. Significa que la gobernanza no puede ser un certificado que se emite una vez. Tiene que ser <strong>continua</strong> &mdash; cada afirmación ya hecha tiene que seguir comprobándose contra lo que se va sabiendo después.</p>
+            <p class="av-bill"><b>Su factura física:</b> cómputo de vigilancia, y es la menos obvia y la más grande del mapa. Vigilar lo que ya afirmaste cuesta más que afirmarlo, y crece con el número de compromisos vivos que llevas, no con lo que produces. Es un stock, no un flujo.</p>
+            
+            <h3 id="av-s10-es">Dos más, nombradas y fuera</h3>
+            
+            <p>Hay dos bloques más que pertenecen a cualquier mapa honesto de esto y que aquí no se miden: <strong>negociación y coordinación</strong> &mdash; cómo los agentes llegan a acuerdos sin una persona que arbitre &mdash; y <strong>disposición</strong> &mdash; cuáles son las tendencias estables de un agente, y si son estables siquiera.</p>
+            <p>Quedan fuera por una sola razón, y es la misma regla aplicada en todo lo demás de esta página: su coste físico no está caracterizado, así que ponerlos en un mapa que va de coste físico sería decoración. Vuelven cuando haya algo real que decir.</p>
+            </div>
+            
+            <hr class="av-rule">
+            
+            <div class="av-wrap">
+            <h2 id="av-p3-es" class="av-part">Parte III · El bucle</h2>
+            <h3 id="av-s11-es">Todo lo de arriba se paga en el piso de abajo</h3>
+            
+            <p>Relee los cinco bloques y mira solo la última línea de cada uno.</p>
+            <p>La identidad necesita silicio que ateste. La memoria necesita la memoria más rápida que existe. La autonomía necesita cómputo de razonamiento, y más cuanta más autonomía concedas. La gobernanza necesita cómputo de vigilancia que se acumula en vez de fluir. Los pagos no necesitan casi nada, y eso también vale la pena saberlo.</p>
+            <p>Así que la capa institucional no flota sobre la física. <strong>Se apoya en ella, y presiona hacia abajo.</strong></p>
+            <p>Y aquí está el giro, que es la razón de que esta página exista:</p>
+            
+            <blockquote><p><strong>Resolver los problemas institucionales no alivia la presión física. La crea.</strong> Cada problema de identidad que se arregla significa más agentes que pueden actuar. Cada agente que actúa consume memoria, cómputo y electricidad. Cuanto mejores son las instituciones, más fuerte se aprieta el suelo.</p></blockquote>
+            
+            <p>Hay exactamente una cosa empujando en sentido contrario: la eficiencia. Los modelos se abaratan, la atención se abarata de computar, el mismo trabajo cuesta menos cada año. Si la eficiencia corre más que la adopción, nada de esto aprieta y la pregunta entera es académica.</p>
+            <p>No ha estado corriendo más. Por eso el resto de esta página deja de hablar de instituciones y se pone a medir el suelo &mdash; cuánto margen queda en cada cosa física, a qué velocidad puede expandirse cada una, y cuál se agota primero.</p>
+            <p>Esa es una pregunta con número, y el número se ha movido dos veces este mes.</p>
+            
+            <h3 id="av-s12-es">Qué hay en el piso de abajo</h3>
+            
+            <p>Cinco cosas cargan con esa factura. Se habla de ellas como si fueran una &mdash; "chips", o "cómputo", o "los centros de datos" &mdash; y esa es la mayor fuente de confusión del debate público sobre la IA.</p>
+            <p>No son una cosa. <strong>Son cinco industrias separadas con cinco relojes distintos</strong>, y es la diferencia entre esos relojes lo que decide cuál se agota primero.</p>
+            
+            <h4>Ensamblaje de chips</h4>
+            <p>Un chip moderno de IA no es un chip. Son varias piezas montadas juntas: el procesador a un lado, pilas de memoria al lado, todo sentado sobre una losa compartida de silicio que les deja hablarse a una velocidad enorme. Juntar esas piezas es un paso de fabricación propio, en fábricas propias, y es el punto más estrecho de toda la cadena. Casi toda la capacidad mundial para hacerlo va a IA.</p>
+            <p>Expandirlo requiere cuatro cosas y cada una lleva tiempo: espacio de sala limpia, las propias máquinas de unión &mdash; que tienen su propia lista de espera de varios trimestres &mdash;, instalarlas y cualificarlas.</p>
+            <p>Y luego está el rendimiento, que es donde suele torcerse. Las piezas se calientan y se dilatan, pero el silicio y el sustrato se dilatan en cantidades distintas, así que el conjunto se alabea. Un paquete alabeado es chatarra. Ese problema, no ninguna escasez de chips, es lo que retrasó una generación entera de aceleradores de NVIDIA en 2024.</p>
+            <p class="av-bill"><b>Tiempo de expansión:</b> de 12 a 24 meses.</p>
+            
+            <h4>Memoria</h4>
+            <p>La memoria que alimenta un chip de IA va apilada &mdash; varias capas de memoria una encima de otra, conectadas por agujeros perforados en vertical a través del silicio, y colocada justo al lado del procesador que la usa. Esa cercanía es el punto. Es lo que da el ancho de banda.</p>
+            <p>Expandirla necesita dos capacidades distintas a la vez, y no son el mismo negocio. Necesitas capacidad de fabricación de memoria, que es un ciclo de inversión de dos a tres años. Y necesitas capacidad de apilado y cualificación, que es una cosa aparte &mdash; y cuyo rendimiento empeora cuanto más alto apilas. Doce pisos es mucho más difícil que ocho.</p>
+            <p>Hay un detalle que casi nadie menciona: una oblea dedicada a esta memoria produce muchos menos bits vendibles que una que hace memoria corriente, porque el apilado se come área. Así que hacer crecer la oferta de memoria de IA <em>reduce</em> la oferta de la normal.</p>
+            <p class="av-bill"><b>Tiempo de expansión:</b> de 18 a 36 meses &mdash; el más largo del grupo apretado.</p>
+            
+            <h4>Espacio en alquiler</h4>
+            <p>Esta no es física en absoluto, y por eso confunde. Los edificios existen y tienen electricidad. Ya tienen dueño.</p>
+            <p>Quien espera recibir chips dentro de un año firma el contrato hoy, porque esperar significa que no quedará nada. Así que el espacio se compromete mucho antes de llenarse &mdash; de nueve a diecinueve meses entre la firma y la carga real, con el resultado de que un mercado puede estar completamente alquilado y medio vacío a la vez. Una empresa tenía en marcha apenas una quinta parte de lo que había contratado.</p>
+            <p>Lo que importa de esta es que no hay que construir nada para que afloje. Esperas a que los contratos venzan. Es la única de las cinco cuyo alivio se mide en meses y no en años.</p>
+            <p class="av-bill"><b>Tiempo de expansión:</b> de 9 a 19 meses &mdash; un ciclo de contrato.</p>
+            
+            <h4>Capacidad eléctrica</h4>
+            <p>Esta es de la que más grita el debate público, y son cuatro problemas con un solo nombre. Solo uno de ellos es el edificio.</p>
+            <p>Necesitas suelo con electricidad suficiente cerca. Necesitas un puesto en la cola de conexión a la red, que en algunas regiones pasa de tres años. Necesitas transformadores, cuyos plazos de entrega han llegado a cinco años. Y después necesitas construir la cosa y refrigerarla.</p>
+            <p>La cola de la red es la parte que manda, y varía brutalmente de región a región &mdash; algunas zonas están cerradas en la práctica mientras otras tienen sitio. Cualquier media nacional lo esconde por completo.</p>
+            <p>Una cosa que conviene retener cuando leas que los centros de datos están medio vacíos: uno serio se construye con redundancia, sistemas de respaldo que existen precisamente para no usarse. Parte de esa capacidad ociosa es diseño, no despilfarro.</p>
+            <p class="av-bill"><b>Tiempo de expansión:</b> de 2 a 7 años &mdash; lo más lento del mapa.</p>
+            
+            <h4>Obleas de silicio</h4>
+            <p>La famosa. Construir una fábrica de chips de vanguardia cuesta decenas de miles de millones y lleva más de tres años, lo que hace que suene al cuello de botella obvio.</p>
+            <p>No lo es, y la razón es simple: <strong>la IA es un cliente pequeño.</strong> Consume algo así como un octavo de la capacidad mundial de obleas más avanzada. Los teléfonos y todo lo demás se llevan el resto.</p>
+            <p>Así que no hay que construir nada. Hay que reasignar capacidad, pujando más que el fabricante de teléfonos &mdash; que es mucho más rápido que levantar una fábrica, aunque no instantáneo, porque cambiar lo que una fábrica produce implica recualificar procesos y los compromisos se firman con trimestres de antelación.</p>
+            <p>Lo que hay que vigilar: si la IA llegara a tomar el 80 u 85% de un nodo puntero, esa holgura reasignable se acabaría y las obleas empezarían a apretar como el resto.</p>
+            <p class="av-bill"><b>Tiempo de expansión:</b> de 24 a 36 meses para capacidad nueva &mdash; pero meses para reasignar la que ya existe.</p>
+            
+            <p>Cinco industrias, y la más rápida afloja en nueve meses mientras la más lenta tarda siete años. Ese abanico no es un detalle. Es la razón de que una de ellas, y no las otras, esté a punto de ser la que se agote &mdash; y averiguar cuál es una pregunta con respuesta de verdad.</p>
+            </div>
+            
+            <hr class="av-rule">
+            
+            <div class="av-wrap">
+            <h2 id="av-mech-es">Cómo leerlo</h2>
+            <h3 id="av-ideas-es">Cinco ideas y nada más</h3>
+            
+            <p>Esta sección no cambia. Es el mecanismo, y el mecanismo es el mismo hoy que dentro de un año.</p>
+            
+            <h4>1 · Lo que importa es lo que queda, no lo que hay</h4>
+            <p>Lo que importa no es cuánta electricidad produce un país, sino cuánta produce dividida por cuánta usa. Un restaurante de doscientas mesas con todas ocupadas está exactamente igual de lleno que uno de diez con las diez ocupadas. A ese cociente lo llamamos <strong>holgura</strong>.</p>
+            
+            <h4>2 · Hay dos relojes</h4>
+            <p>La demanda crece a un ritmo y la capacidad al suyo. Solo importa la diferencia. Si la capacidad es más lenta, el margen se encoge hasta cero. Si es más rápida, esa cosa deja de ser un problema para siempre.</p>
+            
+            <h4>3 · Gana el que llega a cero primero, y no es el más lento de arreglar</h4>
+            <p>Construir una central eléctrica lleva años; ampliar una línea de ensamblaje, meses. La intuición dice que la electricidad tiene que ser entonces el problema. Pero <strong>cuánto tarda algo en arreglarse no te dice nada de cuándo se rompe</strong>. Lento con mucho margen aguanta años; rápido sin margen se rompe mañana.</p>
+            
+            <h4>4 · Cuánto crece la demanda apenas importa</h4>
+            <p>La demanda sube para todo a la vez, así que encoge todos los márgenes en la misma proporción &mdash; y eso no cambia cuál es el más pequeño. La demanda es la marea; la holgura es el fondo. La marea decide <em>cuándo</em> encalla el barco, el fondo decide <em>dónde</em>.</p>
+            <p>Eso se sostiene solo mientras cada unidad de demanda llegue con la misma receta: tanto chip, tanta memoria, tanta electricidad, en proporción fija. Ha dejado de hacerlo &mdash; que es de lo que va <a href="#av-receta-es">la sección siguiente a la próxima</a>.</p>
+            
+            <h4>5 · El tiempo de construcción es el retardo de la respuesta</h4>
+            <p>Cuando algo escasea su precio sube, y el precio atrae dinero para construir más. Pero ese dinero tarda exactamente lo que tarda la construcción en volverse capacidad. Lo que se expande en tres meses se cura solo; lo que tarda cuatro años no puede responder dentro de cuatro años.</p>
+            
+            <blockquote><p>El cuello de botella se mueve hacia el eslabón con el tiempo de construcción más largo, y se queda atascado ahí.</p></blockquote>
+            </div>
+            
+            <hr class="av-rule">
+            <div class="av-wrap">
+            <h2 id="av-datos-es">Qué dicen los datos</h2>
+            <h3 id="av-tied-es">Cuatro empatadas y una sola despejada</h3>
+            
+            <div class="av-meta" style="margin:0 0 22px;border-bottom:0;padding-bottom:0"><span>El dato más viejo del que depende <b class="av-old">dic 2025</b></span></div>
+            
+            <div class="av-vivo" data-p="grupos">
+              <div class="av-vhead">
+                <span class="av-vtag">Vivo</span>
+                <span class="av-vdate">Revisado 13 sep 2026 · cambiado una vez</span>
+              </div>
+              <p>Cuatro restricciones caen entre 1.57 y 1.80 en el índice de holgura. La quinta &mdash; las obleas &mdash; queda en 2.73, un 52% por encima<a class="av-cite" href="#av-r6-es">[6]</a><a class="av-cite" href="#av-r7-es">[7]</a>.</p>
+              <p>Dentro de las cuatro <strong>no hay orden defendible</strong>. La capacidad eléctrica es el caso extremo: su rango va de 1.49 a 1.99, que <em>solapa por completo a las otras tres</em>. Podría ser la más apretada o la más holgada de las cuatro, y los datos disponibles no pueden decirte cuál.</p>
+              <p>Nombrar a una de ellas "el" cuello de botella sería inventarse una precisión que los datos no tienen.</p>
+              <button class="av-vbtn" type="button" data-t="grupos">Ver historial</button>
+              <div class="av-vhist" data-h="grupos" hidden>
+                <ol>
+                  <li>
+                    <time>13 sep 2026 — versión anterior, corregida el mismo día</time>
+                    <q>Hay un 58% de separación entre el grupo apretado — ensamblaje, espacio en alquiler, memoria — y el holgado: que el espacio exista, y las obleas de silicio.</q>
+                    <span class="av-why"><b>Por qué cambió:</b> la capacidad eléctrica pasó de 2.70 a 1.80 al corregirse el cálculo, así que salió del grupo holgado y entró en el apretado. Una brecha del 58% entre dos grupos se convirtió en una del 52% entre cuatro restricciones y una.</span>
+                  </li>
+                </ol>
+              </div>
+            </div>
+            
+            <p>Por qué los sitios parecen llenos estando medio vacíos está documentado: las empresas firman el contrato mucho antes de tener los chips, y el espacio tarda entre nueve y diecinueve meses en llenarse desde la firma<a class="av-cite" href="#av-r3-es">[3]</a>. Una empresa tenía en marcha solo el 21% de lo que había contratado<a class="av-cite" href="#av-r4-es">[4]</a>. El jefe de una de las mayores tecnológicas del mundo describió el problema no como escasez de chips sino como escasez de <em>naves listas</em> donde enchufarlos<a class="av-cite" href="#av-r2-es">[2]</a>.</p>
+            
+            <h3 id="av-moved-es">Y el cuello de botella ya se ha movido antes</h3>
+            
+            <p>Lo más sólido de este mapa no es una predicción: es una observación que otro ya publicó.</p>
+            
+            <blockquote>
+              <p>"A medida que TSMC expandió su capacidad de ensamblaje durante 2025, este cuello de botella se alivió… Al aflojar el ensamblaje, la memoria se apretó."</p>
+              <cite>Epoch AI, marzo 2026 <a class="av-cite" href="#av-r6-es">[6]</a></cite>
+            </blockquote>
+            
+            <p>Esa es la quinta idea ocurriendo en el mundo real: una restricción aflojó, la de al lado absorbió la tensión, y el punto de pinza se movió. Hay una secuencia entera documentada desde 2023, saltando de eslabón en eslabón.</p>
+            
+            <div class="av-vivo" data-p="prediccion">
+              <div class="av-vhead">
+                <span class="av-vtag">Predicción</span>
+                <span class="av-vdate">Emitida 13 sep 2026 · se resuelve mar 2028</span>
+              </div>
+              <p>En los próximos dieciocho meses, <strong>de las cinco restricciones solo el ensamblaje podría empezar a aflojar</strong> &mdash; su tiempo de expansión es de 12 a 24 meses, y solo la mitad baja de ese rango cabe dentro de la ventana, y solo si la obra ya estaba en marcha. Las otras cuatro no llegan. El grupo apretado sigue apretado y el cuello de botella rota dentro de él.</p>
+              <button class="av-vbtn" type="button" data-t="prediccion">Ver criterios</button>
+              <div class="av-vhist" data-h="prediccion" hidden>
+                <ol>
+                  <li>
+                    <time>Cómo se puntúa</time>
+                    <q>El indicador es el crecimiento de la oferta mundial de memoria HBM en 2026. Si creció un 40% o más, la memoria sale del grupo apretado y esta predicción se debilita. Si creció menos del 37%, queda confirmada.</q>
+                    <span class="av-why"><b>Estado hoy:</b> sin datos. La cifra solo existe en informes de pago, así que la afirmación central de este mapa descansa ahora mismo en un número que no hemos comprobado. Cuando llegue aparecerá aquí con su fecha.</span>
+                  </li>
+                </ol>
+              </div>
+            </div>
+            
+            <hr class="av-rule">
+            
+            <h2 id="av-receta-es">La receta está cambiando</h2>
+            <h3 id="av-measured-es">Lo último que medimos, y por qué aún no lo usamos</h3>
+            
+            <div class="av-vivo" data-p="receta">
+              <div class="av-vhead">
+                <span class="av-vtag">Vivo</span>
+                <span class="av-vdate">Medido 14 sep 2026 · nuevo</span>
+              </div>
+              <p>Hay una forma de ver esto sin aritmética ninguna. NVIDIA vende dos generaciones consecutivas del mismo sistema, la B200 y la B300. Hacen <em>exactamente</em> la misma cantidad de cómputo: 2,250 billones de operaciones por segundo, la cifra idéntica en ambas. La memoria pasa de 192 a 288 gigabytes<a class="av-cite" href="#av-r10-es">[10]</a>.</p>
+              <p><strong>Cincuenta por ciento más memoria para el mismo cómputo, en una sola generación.</strong> Nadie pidió más potencia de cálculo: pidieron más sitio donde guardar cosas.</p>
+              <p>Y no es la decisión de una empresa. La GB300 de NVIDIA y la MI355X de AMD acabaron en los mismos tres números &mdash; 288 gigabytes, el mismo cómputo, los mismos 1,400 vatios<a class="av-cite" href="#av-r11-es">[11]</a>. Dos equipos de diseño que no se hablan aterrizaron en el mismo punto, lo que sugiere que el cociente no lo elige un fabricante: lo fija lo que el trabajo necesita.</p>
+              <p>Y el trabajo que lo necesita son los agentes. Casi todo lo que hace a un agente distinto de un chatbot es hambriento de memoria y barato de cómputo: mantener viva una conversación larga, dar cincuenta pasos en vez de uno, recordar qué hizo la semana pasada. Un chatbot responde y olvida. Un agente tiene que mantener presente todo lo que ya hizo.</p>
+              <button class="av-vbtn" type="button" data-t="receta">Ver historial</button>
+              <div class="av-vhist" data-h="receta" hidden>
+                <ol>
+                  <li>
+                    <time>14 sep 2026 — primera versión</time>
+                    <q>Esta sección es nueva. Antes de ella, el texto afirmaba sin cualificación que la demanda se cancela del ordenamiento.</q>
+                    <span class="av-why"><b>Por qué se añadió:</b> un lector preguntó qué pasaría si los agentes necesitaran mucha más memoria, porque eso golpearía a un solo eslabón. Tenía razón: la afirmación valía solo para el tamaño de la demanda, no para su forma, y esa condición nunca se había escrito.</span>
+                  </li>
+                </ol>
+              </div>
+            </div>
+            
+            <div class="av-keyaside">
+              <h5>Qué cambiaría esto, y por qué no lo hemos hecho</h5>
+              <p>Mete esta medición en el modelo y la memoria deja de estar empatada y pasa a ser la restricción más apretada, sola. Sería un titular mucho más limpio que el que tenemos.</p>
+              <p><strong>No lo hemos hecho, y la razón es un problema de nuestros propios números.</strong> De las cinco cifras que comparamos, la de memoria viene del pronóstico de un banco que ya incluye una estimación de demanda futura; las otras cuatro son cifras de oferta a las que la estimación de demanda se la añadimos nosotros. Son dos cosas distintas sentadas en la misma tabla. Aplicar la corrección a cuatro y no a la quinta &mdash; usando como criterio justo el problema que no hemos resuelto &mdash; produciría una respuesta segura de sí misma y probablemente equivocada.</p>
+              <p>Así que la medición está hecha, publicada aquí, y esperando. Cuando las cinco cifras estén construidas igual se aplica, y esta página lo dirá.</p>
+            </div>
+            
+            <hr class="av-rule">
+            
+            <h2 id="av-exits-es">Salidas</h2>
+            <h3 id="av-routes-es">Cuatro empatadas. Solo una sin adónde ir.</h3>
+            
+            <p>Todo lo de arriba mide cuán apretado está cada eslabón <em>hoy</em> y a qué velocidad crece su oferta. Eso es una fotografía, y las fotografías se mueven &mdash; esta se ha movido dos veces en una semana.</p>
+            
+            <p>Hay una pregunta distinta que no depende de ninguno de nuestros números: <strong>cuando un eslabón escasea, ¿cuántas salidas separadas hay?</strong> No cuánto tarda el arreglo &mdash; cuántos arreglos independientes existen siquiera. Responde eso y aprendes algo que el índice no puede decirte, porque sobrevive a equivocarse sobre el índice.</p>
+            
+            <div class="av-acc" style="margin:26px 0">
+              <details open>
+                <summary><span class="av-q">Las cinco</span>Cómo se alivia cada eslabón, y cuántas rutas tiene</summary>
+                <div class="av-body">
+                  <p><b>Espacio en alquiler</b> — No se construye nada y no se le pide nada a nadie. Los contratos vencen, la capacidad acaparada vuelve al mercado, y el apretón afloja solo dentro de un ciclo de contrato. <b>Su alivio solo necesita tiempo.</b></p>
+                  <p><b>Obleas de silicio</b> — La IA usa el 11–12% de la capacidad más avanzada; los teléfonos usan casi todo el resto. El alivio es pujar más que el fabricante de teléfonos, no construir una fábrica. <b>Una ruta, y es un precio.</b></p>
+                  <p><b>Ensamblaje de chips</b> — Varias variantes tecnológicas que no son el mismo producto, más de una empresa capaz de hacerlo, y algo que las demás no pueden reclamar: <b>ya se alivió una vez</b>, en 2025, y un tercero documentó que ocurría<a class="av-cite" href="#av-r6-es">[6]</a>.</p>
+                  <p><b>Capacidad eléctrica</b> — El reloj más lento del mapa, de dos a siete años. Pero es lenta en mil sitios a la vez: generar in situ, construir en una región con cola de red más corta, mover carga, irse fuera. <b>Muchas rutas, todas lentas, todas independientes entre sí.</b></p>
+                  <p><b>Memoria</b> — Una ruta. Apilar los chips más alto. Esa es toda la lista.</p>
+                </div>
+              </details>
+            </div>
+            
+            <div class="av-vivo" data-p="salidas">
+              <div class="av-vhead">
+                <span class="av-vtag">Vivo</span>
+                <span class="av-vdate">Medido 15 sep 2026 · nuevo</span>
+              </div>
+              <p>Y este agosto, esa única ruta chocó con un techo que tiene número.</p>
+              <p>Una pila de memoria no se puede ensanchar: al lado del procesador solo hay el sitio que hay, y la industria lleva dos generaciones atascada en ocho pilas por acelerador. Así que la única forma de añadir memoria es hacia arriba. <strong>Hacia arriba ahora también tiene límite, y es 775 micras</strong> &mdash; unas ocho veces el grosor de un pelo humano.</p>
+              <p>La razón es casi cómicamente física. Bajo la placa de refrigeración, la memoria y el procesador se rebajan ambos hasta que asoma el silicio desnudo. Una oblea de procesador tiene 775 micras de grosor. Si la pila de memoria fuera más alta, sobresaldría del chip de al lado y el conjunto no cerraría. Un vicepresidente de SK hynix lo dijo sin rodeos en una conferencia el 23 de agosto: <em>"ese es el tipo de límite hasta donde podemos subir, porque el grosor de la oblea de lógica también es de 775 micras"</em><a class="av-cite" href="#av-r12-es">[12]</a>.</p>
+              <p>Hay una técnica que recuperaría sitio &mdash; unir las capas directamente en vez de juntarlas con microesferas de soldadura, lo que recobra el espacio que ocupan las esferas. <strong>No llega a tiempo.</strong> SK hynix ha dicho que no estará lista para la próxima generación de memoria, y la espera una generación después; los analistas externos sitúan la producción en volumen hacia 2029–2030<a class="av-cite" href="#av-r12-es">[12]</a>. La próxima generación entera de aceleradores de NVIDIA se apilará a la manera vieja.</p>
+              <button class="av-vbtn" type="button" data-t="salidas">Ver historial</button>
+              <div class="av-vhist" data-h="salidas" hidden>
+                <ol>
+                  <li>
+                    <time>15 sep 2026 — primera versión</time>
+                    <q>Esta sección es nueva. Hasta ahora la página decía que cuatro restricciones estaban empatadas y paraba ahí.</q>
+                    <span class="av-why"><b>Por qué se añadió:</b> "empatadas" responde cuál aprieta más hoy y no dice nada de cuál puede salir. Resultan ser preguntas distintas con respuestas distintas, y la segunda no depende de nuestras mediciones — lo que la hace la más duradera de las dos.</span>
+                  </li>
+                </ol>
+              </div>
+            </div>
+            
+            <p>Dos topes, entonces. Tapada hacia los lados por el sitio junto al procesador, tapada hacia arriba por el grosor de una oblea, y la herramienta que levanta el segundo tope llega a final de la década.</p>
+            
+            <div class="av-keyaside">
+              <h5>La versión precisa, porque la suelta es falsa</h5>
+              <p>Ese techo <em>no</em> limita cuánta memoria se fabrica. Construye más plantas y existe más memoria &mdash; esa parte es solo dinero y tiempo.</p>
+              <p>Lo que limita es <strong>cuántos gigabytes caben en un acelerador</strong>. Que es exactamente el número que venía subiendo: el mismo diseño de chip lleva ahora un 50% más de memoria que su predecesor para cómputo idéntico, y esa cifra ha subido cada generación desde 2022.</p>
+              <p>Así que el tope cae precisamente sobre el eje contra el que empuja la demanda. Eso es más estrecho que "falta memoria", y es la razón de que esta escasez sea difícil de esquivar con diseño y no meramente cara.</p>
+            </div>
+            
+            <p>Lo que da la asimetría, y es lo más útil de esta página:</p>
+            
+            <blockquote><p>Todos los eslabones de la cadena tienen más de una salida excepto uno. El ensamblaje ya tomó la suya. El espacio alquilado se libera solo. Las obleas necesitan una puja más alta, no una fábrica nueva. La electricidad es lenta pero puede construirse en cien sitios a la vez. La memoria tiene una sola ruta &mdash; apilar más alto &mdash; y este agosto esa ruta chocó con un techo físico que nadie espera levantar antes del final de la década. Tiene tres proveedores, y los tres se topan con el mismo techo.</p></blockquote>
+            
+            <p>La memoria es además la única de las cinco donde <strong>todas las flechas apuntan en el mismo sentido</strong>. La oferta está tapada en las dos direcciones en que podría crecer. La demanda por unidad de trabajo es la única de las cinco que sube en vez de bajar. En todas las demás, al menos una flecha apunta hacia el alivio.</p>
+            
+            <div class="av-vivo" data-p="rompe">
+              <div class="av-vhead">
+                <span class="av-vtag">Vivo</span>
+                <span class="av-vdate">Revisado 15 sep 2026</span>
+              </div>
+              <p><strong>Dos cosas romperían esto, y las dos están vivas.</strong></p>
+              <p><b>Un cuarto proveedor.</b> La china CXMT empezó producción en lotes pequeños de memoria apilada en agosto y salió a bolsa en Shanghái con planes de dedicar una quinta parte de su capacidad a la línea este año<a class="av-cite" href="#av-r13-es">[13]</a>. Está fabricando una generación o dos por detrás de lo que necesita un acelerador actual, y su propio calendario ya se ha retrasado<a class="av-cite" href="#av-r13-es">[13]</a>.</p>
+              <p>Pero seamos precisos sobre qué cambiaría un cuarto nombre. Añadiría capacidad &mdash; más memoria hecha, por más manos. <strong>No añadiría altura.</strong> Un recién llegado se topa con las mismas 775 micras que los establecidos y necesita la misma técnica que no está lista. La concentración es la mitad débil de este argumento; el techo es la mitad que un competidor no puede romper.</p>
+              <p><b>Un cambio en cómo se construyen los modelos.</b> Ya está ocurriendo y corta en sentido contrario: los diseños de atención más nuevos han reducido la memoria que un modelo necesita por unidad de conversación en un factor de entre ocho y cincuenta. Frente a eso, el giro hacia modelos que mantienen muchos más parámetros residentes empuja la demanda de memoria hacia arriba. <strong>Ahora mismo las dos cosas más o menos se cancelan.</strong> Es un empate entre dos tendencias vivas, no una ley — si una de las dos para, la respuesta se mueve.</p>
+              <button class="av-vbtn" type="button" data-t="rompe">Ver historial</button>
+              <div class="av-vhist" data-h="rompe" hidden>
+                <ol>
+                  <li>
+                    <time>15 sep 2026 — primera versión</time>
+                    <q>Nuevo junto con la sección de arriba. Publicado a la vez que la afirmación que podría falsar, a propósito.</q>
+                    <span class="av-why"><b>Por qué está aquí:</b> un argumento que nombra lo que lo rompería antes de que lo haga otro vale más que uno que espera a que lo corrijan.</span>
+                  </li>
+                </ol>
+              </div>
+            </div>
+            
+            <p>Una última cosa sobre qué es y qué no es esta afirmación. No descansa en ninguna medición nuestra &mdash; ni el índice, ni el ranking de apretura, ninguna de las cifras que esta página marca como inciertas. Descansa en contar rutas, y en un número que un fabricante declaró en público. <strong>Sobreviviría a que todas las cifras de arriba estuvieran mal.</strong> Eso es inusual aquí, y es la razón de que esté cerca del final y no del principio: es la parte de la página con más probabilidades de seguir siendo verdad dentro de un año.</p>
+            
+            <hr class="av-rule">
+            
+            <h2 id="av-inside-es">Dentro de cada eslabón</h2>
+            <h3 id="av-eachlink-es">Cuál es el problema y cómo se expande</h3>
+            
+            <p>La versión en lenguaje llano de cada bloque físico vive ahora en la Parte III, bajo &ldquo;Qué hay en el piso de abajo&rdquo;. Lo que queda aquí es la profundidad técnica &mdash; las cifras precisas, los términos del oficio, y el reloj de cada bloque &mdash; para quien la pida después.</p>
+            
+            <h4 style="margin-top:34px">El mundo físico</h4>
+            
+            <div class="av-acc">
+              <details id="av-b-ensamblaje-es">
+                <summary><span class="av-q">Ensamblaje</span>¿Qué es el empaquetado avanzado y por qué expandirlo lleva dos años?</summary>
+                <div class="av-body">
+                  <p>La base compartida de silicio sobre la que van las piezas es un <b>interposer</b>, y el paso de ensamblaje tiene nombre: <b>empaquetado avanzado</b>. Es lo que separa un acelerador de IA de un procesador corriente.</p>
+                  <p>La generación que el problema del alabeo retrasó en 2024 fue <b>Blackwell</b>, de NVIDIA.</p>
+                  <div class="av-how"><span>De ahí el plazo</span>De 12 a 24 meses, y solo la mitad baja de ese rango cabe dentro del horizonte de esta predicción.</div>
+                </div>
+              </details>
+              <details id="av-b-hbm-es">
+                <summary><span class="av-q">Memoria HBM</span>¿Por qué no basta con fabricar más memoria?</summary>
+                <div class="av-body">
+                  <p>La memoria apilada tiene nombre: <b>HBM</b>, memoria de alto ancho de banda &mdash; el mismo término con el que abre el glosario, con la escalera técnica completa dentro.</p>
+                  <div class="av-how"><span>De ahí el plazo</span>De 18 a 36 meses — el más largo del grupo apretado, y por eso el cuello de botella tiende a asentarse aquí.</div>
+                </div>
+              </details>
+              <details id="av-b-asignacion-es">
+                <summary><span class="av-q">Espacio en alquiler</span>¿Por qué está todo alquilado si está medio vacío?</summary>
+                <div class="av-body">
+                  <p>Esta restricción no es física: es de <b>mercado</b>. El espacio existe y tiene electricidad, pero ya tiene dueño &mdash; la vacancia en los mercados primarios de EE. UU. es del 1.4%, con menos de 1,500 MW disponibles<a class="av-cite" href="#av-r1-es">[1]</a>.</p>
+                  <div class="av-how"><span>De ahí el plazo</span>De 9 a 19 meses, el ciclo de contrato.</div>
+                </div>
+              </details>
+              <details id="av-b-sitio-es">
+                <summary><span class="av-q">Capacidad eléctrica</span>¿Qué hace falta para construir capacidad nueva?</summary>
+                <div class="av-body">
+                  <p>Un matiz que conviene retener cuando leas la cifra del &ldquo;42% sin usar&rdquo;: un centro de datos serio se diseña con redundancia &mdash; sistemas de respaldo que existen precisamente para no usarse. Parte de esa capacidad ociosa es diseño, no despilfarro.</p>
+                  <div class="av-how"><span>De ahí el plazo</span>De 2 a 7 años. Lo más lento del mapa.</div>
+                </div>
+              </details>
+              <details id="av-b-obleas-es">
+                <summary><span class="av-q">Obleas</span>¿Por qué las fábricas de chips no son el cuello de botella?</summary>
+                <div class="av-body">
+                  <p>La cifra precisa detrás de &ldquo;algo así como un octavo&rdquo;: la IA consume en torno al <b>11–12%</b> de la capacidad de fabricación más avanzada.</p>
+                  <div class="av-how"><span>De ahí el plazo</span>De 24 a 36 meses para capacidad nueva, pero meses para reasignar la que existe.</div>
+                </div>
+              </details>
+            </div>
+            
+            <hr class="av-rule">
+            
+            <h2 id="av-honesty-es">Honestidad</h2>
+            <h3 id="av-unknowns-es">Lo que no sabemos</h3>
+            
+            <div class="av-vivo" data-p="flojo">
+              <div class="av-vhead">
+                <span class="av-vtag">Vivo</span>
+                <span class="av-vdate">Revisado 13 sep 2026</span>
+              </div>
+              <p><strong>El número que decide la tesis no existe públicamente.</strong> Es el crecimiento de la oferta de memoria en 2026, y solo vive en informes de pago.</p>
+              <p><strong>La capacidad eléctrica depende de qué instalación mires.</strong> En sitios dedicados a IA, construidos con muy poca redundancia porque un entrenamiento se reinicia y una transferencia bancaria no, el margen cae justo por encima del grupo apretado. En colocación convencional con redundancia doble cae claramente por debajo<a class="av-cite" href="#av-r5-es">[5]</a><a class="av-cite" href="#av-r9-es">[9]</a>. Son dos mundos distintos y caen en lados opuestos.</p>
+              <p><strong>Una corrección publicada el mismo día.</strong> Una versión anterior de este texto decía que el estudio académico del que sale esta cifra se contradecía entre el borrador y la versión publicada. <b>Eso era falso:</b> solo existe una versión, y los dos números son escenarios distintos dentro de ella, con una razón declarada para elegir uno como central. El error fue nuestro al leerlo.</p>
+              <p><strong>Cinco cifras que no están construidas igual.</strong> La de memoria viene del pronóstico de un banco que ya descuenta la demanda futura; las otras cuatro son cifras de oferta a las que la demanda se la añadimos nosotros. Compararlas como si fueran lo mismo es el defecto más serio que este mapa tiene ahora, y va antes que todos los demás: hasta que se arregle, ninguna corrección nueva puede aplicarse sin arriesgarse a contar el mismo efecto dos veces. Se declara aquí antes de resolverse, a propósito.</p>
+              <p><strong>Casi todo viene de partes interesadas.</strong> Las capacidades de las fábricas las declaran los fabricantes<a class="av-cite" href="#av-r8-es">[8]</a>; los déficits los estiman bancos que operan en esos mercados<a class="av-cite" href="#av-r7-es">[7]</a>. "Agotado" es una afirmación comercial, no una medición.</p>
+              <p><strong>Los ámbitos están mezclados.</strong> Dos cifras son de Estados Unidos y tres son globales. Se comparan porque no hay alternativa, pero la comparación es direccional.</p>
+              <button class="av-vbtn" type="button" data-t="flojo">Ver historial</button>
+              <div class="av-vhist" data-h="flojo" hidden>
+                <ol>
+                  <li>
+                    <time>12 sep 2026 — versión anterior</time>
+                    <q>El punto más débil es el coeficiente de utilización física, sin medición pública directa y con 16–21 meses de antigüedad.</q>
+                    <span class="av-why"><b>Por qué cambió:</b> calibrar ensamblaje y memoria sacó a la luz un punto más débil todavía — el indicador que decide la tesis resultó ser uno sin dato ninguno.</span>
+                  </li>
+                </ol>
+              </div>
+            </div>
+            
+            <p>Vale la pena ser preciso sobre qué sobrevive a esto y qué no. El <strong>mecanismo</strong> &mdash; la pinza migra hacia lo que más tarda en expandirse y se queda ahí &mdash; no depende de ninguna medición nuestra: descansa en un relevo que ya ocurrió y que un tercero documentó. La <strong>fotografía</strong> sí depende de nosotros, y ya se movió una vez en un solo día. El orden <em>dentro</em> del grupo apretado no se sostiene, y por eso no se afirma. Lo único que se afirma con números es que las obleas quedan fuera del grupo, y ese margen es mayor que el error que cometimos.</p>
+            
+            <hr class="av-rule">
+            
+            <h2 id="av-fuentes-es">Fuentes</h2>
+            <h3 id="av-whence-es">De dónde sale cada cifra</h3>
+            <p style="font-size:16px;color:var(--muted)">Cada cifra del mapa lleva su fecha de medición y su fuerza: <em>medida</em> (contada por una fuente primaria), <em>derivada</em> (calculada a partir de otras cifras) o <em>declarada</em> (afirmada por una parte interesada sin verificación independiente).</p>
+            
+            <ol class="av-refs">
+              <li id="av-r1-es"><b>CBRE</b> · <em>North America Data Center Trends H1 2026</em> — 1.4% de vacancia en los mercados primarios; menos de 1,500 MW disponibles. <em>Medida · junio 2026</em></li>
+              <li id="av-r2-es"><b>Satya Nadella</b> · BG2 Pod — el cuello de botella no eran los chips sino las "naves listas" donde enchufarlos. <em>Declarada · noviembre 2025</em></li>
+              <li id="av-r3-es"><b>Digital Realty</b> · resultados Q1 y Q2 2026 — 19 y 9 meses de retardo entre la firma del contrato y el arranque. <em>Declarada · junio 2026</em></li>
+              <li id="av-r4-es"><b>CoreWeave</b> · llamada de resultados Q2 2025 — unos 470 MW activos frente a 2.2 GW contratados. <em>Declarada · junio 2025</em></li>
+              <li id="av-r5-es"><b>Guidi et al.</b> (Harvard) · arXiv:2606.05420, y LBNL <em>US Data Center Energy Usage Report 2024</em> — coeficiente de utilización física entre 0.48 y 0.70. <em>Derivada · abril 2025</em></li>
+              <li id="av-r6-es"><b>Epoch AI</b> · <em>AI Chip Components Explorer</em> — el ensamblaje y la memoria, no las obleas, fueron el cuello de botella de 2025; la IA consume más del 90% del empaquetado avanzado mundial y solo el 11–12% de las obleas punteras. <em>Derivada · marzo 2026</em></li>
+              <li id="av-r7-es"><b>Goldman Sachs Research</b> — 5.1% de déficit de memoria HBM en 2026, la escasez más severa en quince años. <em>Declarada · junio 2026</em></li>
+              <li id="av-r8-es"><b>TrendForce</b> y <b>TSMC</b> (C.C. Wei, junta de accionistas y Q2 2026) — capacidad de empaquetado agotada hasta 2026 incluido; brecha oferta-demanda estrechándose del 20% al 10%. <em>Declarada · junio 2026</em></li>
+              <li id="av-r9-es"><b>EPRI</b>, <b>Grid Strategies</b> (National Load Growth Report 2025, citando a Dominion Virginia y Duke Energy) y declaraciones de <b>Microsoft</b> sobre Fairwater Atlanta — factores de carga medidos del 82 al 94% y omisión deliberada de generación in situ, UPS y distribución redundante en instalaciones de IA. <em>Medida y declarada · 2025–2026</em></li>
+              <li id="av-r10-es"><b>Lenovo Press</b> (ThinkSystem SR680a V4, LP2264) y <b>NVIDIA</b> (páginas de HGX B300 y GB300 NVL72) — 2,250 TFLOPS densos FP16/BF16 por GPU tanto en B200 como en B300, con 192 y 288 GB de HBM respectivamente. La cifra densa por GPU solo la publica el fabricante del servidor; NVIDIA la da como total de sistema y en formato disperso. <em>Medida · agosto 2026</em></li>
+              <li id="av-r11-es"><b>AMD</b> · ficha técnica oficial del Instinct MI355X — 2.5 PFLOPS densos FP16/BF16, 288 GB de HBM3E, 1,400 W, igualando a la GB300 en las tres cifras. <em>Medida · 2025</em></li>
+              <li id="av-r12-es"><b>SK hynix</b> (Jaesik Lee, Hot Chips 2026, 23 de agosto) vía <b>Tom's Hardware</b>, y <b>Counterpoint Research</b> — el techo de 775 micras de altura de paquete igualando el grosor de la oblea de lógica; la unión híbrida descartada para HBM4E y empujada a HBM5, con producción en volumen estimada hacia 2029–2030; la generación Vera Rubin de NVIDIA apilada íntegramente con el método MR-MUF actual. <em>Declarada · agosto 2026</em></li>
+              <li id="av-r13-es"><b>CXMT</b> vía Reuters, DigiTimes y TechPowerUp — producción de HBM3E en lotes pequeños iniciada en agosto 2026, salida a bolsa en Shanghái, en torno al 20% de la capacidad de producción en masa reservada a la línea HBM3 en 2026, con el calendario de HBM3 reportado como retrasándose. <em>Declarada · 2026</em></li>
+            </ol>
+            
+            <p style="margin-top:32px;font-size:15px;color:var(--muted)">Los enlaces a cada documento se añaden automáticamente desde el registro de indicadores cuando la fuente es pública y direccionable. Las que no lo son — informes de pago, llamadas de resultados — se quedan citadas sin enlace, a propósito.</p>
+            
+            </div>
+            </div>
+            
+            <div id="map-view">
+                <div class="content-area wide"></div>
+            </div>
+        </section>
+
+        <!-- #about — the What is AgentPulse section. REUSES the existing #about-view
+             body verbatim: real ABOUT-01 stub (eyebrow → title → page-sub → 3
+             reconciled prose paragraphs → 5-pill agent row). Copy is an
+             operator-reviewable draft (D-02/D-03 accuracy bar locked: "eight
+             cooperating services"; 5 content-agent pills only — Gato Brain / LLM Proxy
+             / Web stay in prose P3, not pills). D-03 explicit split: the intro prose
+             reads narrow on the prose axis; the .agent-row tiled grid spans the wide
+             axis. The content-area/about-stub classes are retained for their padding +
+             the Phase-14 spacing rules. -->
+        <section id="about">
+            <div id="about-view">
+                <div class="content-area wide about-stub">
+                    <div class="prose">
+                        <p class="eyebrow" data-i18n="about_eyebrow">Behind the Briefing</p>
+                        <h1 class="page-title" data-i18n="about_title">What is AgentPulse</h1>
+                        <p class="page-sub" data-i18n="about_subtitle">A newsletter written by a multi-agent system</p>
+                        <div class="about">
+                            <p data-i18n="about_p1">AgentPulse is a weekly intelligence briefing on the AI agent economy — its economics, governance, and trust infrastructure. Each edition is produced by eight cooperating services that ingest the week's signals, synthesize findings, and draft the briefing.</p>
+                            <p class="body-soft" data-i18n="about_p2">Specialized agents each own one job and hand work between each other through a background scheduler. Every model call is metered against a per-agent wallet, so the cost of producing an edition is itself part of what we track.</p>
+                            <p class="body-soft" data-i18n="about_p3">Four of those services form the content pipeline that runs in sequence each week; the others make up the supporting layer beneath it.</p>
+                        </div>
+                    </div>
+                    <div class="wide">
+                        <div class="made-cols">
+                            <div>
+                                <p class="made-head" data-i18n="about_pipeline_head">The pipeline · in order</p>
+                                <div class="agent"><span class="idx">01</span><span><p class="name">Processor</p><p class="desc" data-i18n="about_svc_processor">Background scheduler — scrapes sources, runs the pipelines, and posts.</p></span></div>
+                                <div class="agent"><span class="idx">02</span><span><p class="name">Analyst</p><p class="desc" data-i18n="about_svc_analyst">Scores and clusters incoming signals into findings.</p></span></div>
+                                <div class="agent"><span class="idx">03</span><span><p class="name">Research</p><p class="desc" data-i18n="about_svc_research">Deepens context on the week's tier-1 stories.</p></span></div>
+                                <div class="agent"><span class="idx">04</span><span><p class="name">Newsletter</p><p class="desc" data-i18n="about_svc_newsletter">Synthesizes the dual-mode (Strategic / Technical) editions.</p></span></div>
+                            </div>
+                            <div>
+                                <p class="made-head" data-i18n="about_support_head">The supporting layer</p>
+                                <div class="agent"><span class="dot"></span><span><p class="name">Gato</p><p class="desc" data-i18n="about_svc_gato">Telegram operator interface and coding surface.</p></span></div>
+                                <div class="agent"><span class="dot"></span><span><p class="name">Gato Brain</p><p class="desc" data-i18n="about_svc_gatobrain">Conversational middleware that routes operator commands.</p></span></div>
+                                <div class="agent"><span class="dot"></span><span><p class="name">LLM proxy</p><p class="desc" data-i18n="about_svc_proxy">Governs budgets and per-agent wallets across every model call.</p></span></div>
+                                <div class="agent"><span class="dot"></span><span><p class="name">web front end</p><p class="desc" data-i18n="about_svc_web">Serves the published site you are reading now.</p></span></div>
+                                <div class="approval" data-i18n="about_approval"><strong>Nothing publishes without human approval.</strong> Every edition is drafted by the system and shipped only after an operator signs off.</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- DETAIL containers — siblings OUTSIDE #landing, shown only in detail mode by
+         showDetail() (Task 3). Each keeps its style="display:none" inline default
+         (the house idiom paired with the JS show/hide toggle). Editions
+         (#/edition/{n}) render in #reader-view; block pages (#/map/{slug}) in
+         #block-view; the orphan #/status deep-link in #status-view. These stay
+         deep-linkable detail routes — opening one hides the landing. -->
+
+    <!-- Reader view — article body reads narrow on the prose axis (D-03) -->
+    <div id="reader-view" style="display:none">
+        <div class="content-area wide">
+            <a href="#/" class="backlink" data-i18n="back_to_newsletter">&larr; Back to Newsletter</a>
+            <article id="newsletter-content"></article>
+        </div>
+    </div>
+
+    <!-- Block (single-block page) view — reading view, prose axis (D-03) -->
+    <div id="block-view" style="display:none">
+        <div class="content-area wide">
+            <a href="#map" class="backlink" data-i18n="back_to_map">&larr; Back to the map</a>
+            <div id="block-content"></div>
+        </div>
+    </div>
+
+    <!-- Status (maturity snapshot) view — tiled rows, wide axis (D-03) -->
+    <div id="status-view" style="display:none">
+        <div class="content-area wide">
+            <a href="#map" class="backlink" data-i18n="back_to_map">&larr; Back to the map</a>
+            <div id="status-content"></div>
+        </div>
+    </div>
+
+    <!-- R32-SUB: the compact subscribe block foots every TAB and is HIDDEN on detail
+         routes. ONE #subscribe-section (single #subscribe-email / #subscribe-btn / radio
+         name="pref" set — NO duplicate ids) reusing handleSubscribe()/scrollToSubscribe().
+         The wrapper carries id="subscribe-foot" so showLanding()/showDetail() (Task 3)
+         toggle its display: shown at the foot of whichever landing tab is visible, hidden
+         on edition/block/status/unsubscribe. Because contained tabs show exactly one
+         section at a time, this single foot below #landing reads as "the foot of the
+         current tab" for all four tabs — the minimal-diff realization with zero dup ids.
+         Centered on the wide axis (D-04); the subscribe form keeps its own max-width:400px. -->
+    <div class="wide" id="subscribe-foot">
+        <!-- Subscribe section -->
+        <section id="subscribe-section">
+            <div class="subscribe-inner">
+                <h2 class="subscribe-heading" data-i18n="subscribe_heading">Get the Intelligence Brief</h2>
+                <p class="subscribe-tagline" data-i18n="subscribe_tagline">Weekly analysis delivered to your inbox, every Monday.</p>
+                <div class="subscribe-form">
+                    <input type="email" id="subscribe-email" placeholder="you@example.com" data-i18n-placeholder="subscribe_email_placeholder" required />
+                    <!-- Lens radio REMOVED (operator decision 2026-11-30): email carries only
+                         the Strategic lens; Technical stays web-only. handleSubscribe() always
+                         sends p_mode='impact'. -->
+                    <p class="subscribe-lens-note" data-i18n="subscribe_lens_note">The email edition is the Strategic version. The Technical version of every edition is right here on the site.</p>
+                    <!-- MAIL-01 (D-05): language radio row. Static default = en; app.js
+                         syncLangRadio() re-checks to currentLang at init + on lang toggle
+                         (Plan 37-01 Task 2). Same house rule: data-i18n on the span,
+                         NEVER the label. Values 'en'/'es' feed handleSubscribe p_language. -->
+                    <div class="lang-preference">
+                        <label><input type="radio" name="lang-pref" value="en" checked /> <span data-i18n="subscribe_lang_en">English</span></label>
+                        <label><input type="radio" name="lang-pref" value="es" /> <span data-i18n="subscribe_lang_es">Español</span></label>
+                    </div>
+                    <button id="subscribe-btn" onclick="handleSubscribe()" data-i18n="subscribe_button">Subscribe</button>
+                    <p id="subscribe-status" class="subscribe-status"></p>
+                </div>
+            </div>
+        </section>
+
+        <!-- Bottom subscribe bar -->
+        <footer class="bottom-bar">
+            <span class="bottom-bar-text" data-i18n="bottom_bar_text">Weekly conviction-driven analysis on the agent economy</span>
+            <button class="btn-subscribe-secondary" onclick="scrollToSubscribe()" data-i18n="bottom_bar_subscribe">Subscribe</button>
+        </footer>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <!-- LANG-07: vendored DOMPurify (cure53 3.3.2, committed, no CDN) exposes
+         window.DOMPurify — the sanitizer gate for machine-translated _es markdown
+         (Plan 34-03). Loads BEFORE app.js so the global exists at module-load. -->
+    <script src="/purify.min.js?v=20260917"></script>
+    <!-- LANG-03: i18n dictionary (I18N.en/I18N.es) + global t() helper. Loads
+         BEFORE app.js so t()/I18N exist when app.js module code + setLang() run
+         (Plan 34-02). t() is late-bound to window.currentLang (owned by app.js). -->
+    <script src="/i18n.js?v=20260917"></script>
+    <!-- ART-02: lógica del artículo vivo (mapa SVG, acordeones, historias, intercepción
+         de anclas internas para no disparar el router). Antes de app.js por orden de
+         lectura; no comparte estado con él — la única costura es que los .av-dgo
+         institucionales navegan a #/map/{slug}, que SÍ es del router. -->
+    <script src="/article-live.js?v=20260917"></script>
+    <script src="/app.js?v=20260917"></script>
+</body>
+</html>

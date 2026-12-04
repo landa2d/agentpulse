@@ -1,0 +1,26 @@
+-- ============================================================================
+-- 063_drop_rivalscope_schema.sql — Eliminación definitiva de RivalScope
+-- Orden del operador 2026-11-30: «no me importa perderlo, elimínalo… borra todo lo
+-- relacionado». Registro completo en docs/security-cleanup-2026-11.md.
+-- ============================================================================
+--
+-- ESTADO: APLICADA EN VIVO 2026-11-30 vía MCP.
+--
+-- Precondiciones verificadas antes de aplicar:
+--   * El rol authenticator ya no lleva pgrst.db_schemas (el operador pulsó «Reset
+--     override» en el panel tras dejar expuestos public, graphql_public, lab,
+--     economy_map). Tras `notify pgrst, 'reload config'`, PostgREST anuncia
+--     exactamente esos 4 esquemas (PGRST106 hint).
+--   * La web sigue leyendo: anon → public.newsletters 200, economy_map.blocks 200.
+--   * Ningún objeto fuera de rivalscope depende de él (pg_depend vía pg_rewrite,
+--     prosrc de funciones, cron.job): 0 filas.
+--   * Contenido descartado (sin respaldo, por decisión del operador): clients 1,
+--     competitors 5, digests 1, page_snapshots 59, predictions 0, signals 333.
+--   * Filas de RivalScope en public (agent_registry, agent_wallets_v2,
+--     wallet_transactions, governance_events, code_repos, code_sessions) ya
+--     borradas antes, el mismo día.
+--
+-- Las migraciones históricas (029, 034, 061…) siguen mencionando al agente:
+-- son historia, no se reescriben.
+
+DROP SCHEMA IF EXISTS rivalscope CASCADE;

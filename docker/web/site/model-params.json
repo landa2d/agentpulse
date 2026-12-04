@@ -1,0 +1,278 @@
+{
+  "_comment": "Parámetros del modelo de restricción vinculante. Separados del HTML a propósito: este archivo es el que después se sustituye por una vista sobre la tabla indicators. Toda edición manual lleva as_of y fuente.",
+  "schema_version": "1.0",
+  "generated_at": "2026-09-13",
+  "scope": {
+    "geography": "Mezclado — EE. UU. y global",
+    "note": "Las series de sitio energizado son EE.UU.; empaquetado, HBM y silicio son globales. La comparacion entre indices es direccional, no aritmeticamente limpia. Declararlo al publicar."
+  },
+  "horizon_months": 18,
+  "thresholds": {
+    "_comment": "El umbral 1.62 de la pasada 1 era un indice CONTRACTUAL estadounidense. Comparar contra el son manzanas y naranjas: la referencia fisica correcta es 2.70.",
+    "p1_holgura_sitio": 1.67,
+    "p2_crecimiento_sitio": 1.65,
+    "hbm_bits_growth_decide": {
+      "por_encima": 0.4,
+      "por_debajo": 0.37,
+      "significado": "Crecimiento interanual de bits HBM 2026. >=+40% -> HBM no es cuello. <+37% -> aprieta junto al empaquetado. Sustituye a u como el indicador que decide la tesis."
+    }
+  },
+  "constraints": [
+    {
+      "key": "asignacion_contractual",
+      "name": "Asignación contractual",
+      "unit": "MW contratados ÷ MW disponibles",
+      "question": "¿puedo conseguir capacidad?",
+      "h": {
+        "value": 1.03,
+        "low": 1.01,
+        "high": 1.05,
+        "evidence": "medido",
+        "as_of": "2026-06-30",
+        "source": "CBRE North America Data Center Trends H1 2026 (vacancy 1.4%); JLL Data Center Report H1 2026 (ocupación 99%)",
+        "note": "Mide arrendamiento, NO carga eléctrica. Es el eslabón apretado de la cadena."
+      },
+      "g": {
+        "value": 1.35,
+        "low": 1.26,
+        "high": 1.44,
+        "evidence": "derivado",
+        "as_of": "2025-12-31",
+        "source": "Goldman Sachs Research (13.6 GW adds 2026 sobre base ~50 GW FERC); SemiAnalysis (20 GW energizados 2026)"
+      },
+      "lead_time_months": {
+        "value": 14,
+        "low": 9,
+        "high": 19,
+        "evidence": "declarado",
+        "as_of": "2026-06-30",
+        "source": "Digital Realty Q1 2026 (19 m) y Q2 2026 (9 m), desfase firma→inicio de contrato"
+      }
+    },
+    {
+      "key": "empaquetado_cowos",
+      "name": "Empaquetado avanzado (CoWoS)",
+      "unit": "slots CoWoS (WPM)",
+      "h": {
+        "value": 1.0,
+        "low": 0.95,
+        "high": 1.05,
+        "evidence": "derivado",
+        "as_of": "2026-06-30",
+        "source": "TrendForce jun 2026 — lineas agotadas, gap demanda ~10-20%",
+        "warning": "NO usar la lectura 'anunciada' (h 1.5-1.9): mezcla capacidad anunciada/instalada con en produccion y usa exit-capacity como media anual."
+      },
+      "g": {
+        "value": 1.35,
+        "low": 1.35,
+        "high": 1.6,
+        "evidence": "declarado",
+        "as_of": "2026-04-30",
+        "source": "Guidance TSMC 2026->2027 ~125k->170k WPM (bajo); ramp 2025->2026 (alto). Se usa el forward por consistencia con el datacenter."
+      },
+      "lead_time_months": {
+        "value": 18,
+        "low": 12,
+        "high": 24,
+        "evidence": "declarado",
+        "as_of": "2026-06-30",
+        "source": "Backend: cleanroom + move-in de equipos"
+      },
+      "question": "¿hay donde empaquetar el chip?",
+      "scope": "global",
+      "ai_share": "~90% del CoWoS global lo consumen los cuatro grandes disenadores de IA (Epoch AI)"
+    },
+    {
+      "key": "memoria_hbm",
+      "name": "Memoria HBM",
+      "unit": "bits de HBM",
+      "h": {
+        "value": 0.975,
+        "low": 0.95,
+        "high": 1.0,
+        "evidence": "medido",
+        "as_of": "2026-06-30",
+        "source": "Sold-out 2026; deficit HBM 5.1% (Goldman Sachs jun 2026)"
+      },
+      "g": {
+        "value": 1.45,
+        "low": 1.3,
+        "high": 1.6,
+        "evidence": "derivado",
+        "as_of": "2026-06-30",
+        "source": "PARTIDO: por deficit g~1.55-1.60 (indice 1.83-2.02) vs por cuota de bits g~1.30-1.40 (indice 1.41-1.66)",
+        "warning": "Las dos derivaciones se contradicen (+62% vs +35%). Se siembra el punto medio con la banda completa. Resolver con hbm_crecimiento_bits_2026."
+      },
+      "lead_time_months": {
+        "value": 27,
+        "low": 18,
+        "high": 36,
+        "evidence": "declarado",
+        "as_of": "2026-06-30",
+        "source": "Ciclo capex DRAM completo; yield y cualificacion de apilado 12-Hi y HBM4"
+      },
+      "question": "¿hay memoria que ponerle?",
+      "scope": "global",
+      "ai_share": "~92% de la demanda de HBM son los cuatro grandes de IA (Epoch AI)"
+    },
+    {
+      "key": "sitio_energizado_fisico",
+      "name": "Techo físico de sitio",
+      "unit": "capacidad IT utilizable ÷ draw de PICO",
+      "question": "¿existe capacidad eléctrica disponible?",
+      "h": {
+        "value": 1.15,
+        "low": 0.95,
+        "high": 1.27,
+        "evidence": "derivado",
+        "as_of": "2026-03-31",
+        "source": "Escenario IA de Guidi et al. arXiv:2606.05420 (u 0.62-0.75, calibracion Newkirk) + factores de carga MEDIDOS: EPRI hyperscale 94% draw/pico-real, colocation 88%; Dominion Virginia 82%, Duke 80% (Grid Strategies, National Load Growth Report 2025) + redundancia declarada en instalaciones de IA (Microsoft Fairwater Atlanta renuncia a generacion en sitio, SAI y distribucion redundante; OpenAI disena a 3 nueves)",
+        "warning": "CORREGIDO el 13-sep-2026. El valor anterior (1.72) tenia DOS errores: (1) usaba el escenario de servidores CONVENCIONALES de Guidi (u=0.58) para una pregunta de ambito IA, cuando el mismo paper da escenarios de IA (0.62-0.75); (2) comparaba capacidad NOMINAL contra draw MEDIO, cuando lo relevante es capacidad UTILIZABLE contra draw de PICO.",
+        "correccion_de_una_afirmacion_falsa": "Version anterior de este archivo afirmaba que el preprint se contradice entre borrador y version publicada. ES FALSO: solo existe v1 (3-jun-2026). 0.663 y 0.58 son dos ESCENARIOS dentro de v1, y el paper explica por que elige 0.58 como central (0.663 es utilizacion a nivel de servidor aplicada al nameplate, que el propio paper dice que sobreestima).",
+        "lectura_alternativa": "Colocation convencional con redundancia 2N: h ~= 0.77, indice ~1.21, que lo convertiria en la restriccion MAS apretada. Las dos lecturas caen a lados opuestos del umbral de 1.08. No se elige: se reportan las dos.",
+        "refresh_priority": "media"
+      },
+      "g": {
+        "value": 1.35,
+        "low": 1.26,
+        "high": 1.44,
+        "evidence": "derivado",
+        "as_of": "2025-12-31",
+        "source": "igual que asignacion_contractual — misma base energizada"
+      },
+      "lead_time_months": {
+        "value": 48,
+        "low": 24,
+        "high": 84,
+        "evidence": "declarado",
+        "as_of": "2026-04-30",
+        "source": "Colas de interconexión: Dominion >36 m; ERCOT ~410 GW en cola de gran carga; transformadores con plazos de hasta 5 años"
+      },
+      "scope": "us"
+    },
+    {
+      "key": "silicio_logica",
+      "name": "Silicio de logica",
+      "unit": "wafers de nodo avanzado",
+      "h": {
+        "value": 1.65,
+        "low": 1.3,
+        "high": 2.0,
+        "evidence": "medido",
+        "as_of": "2026-03-31",
+        "source": "Epoch AI — la IA consume solo ~11-12% de la capacidad de logica de vanguardia; el resto es reasignable pujando",
+        "warning": "Se parte: en porcion IA de N3 esta agotado (h~1.0). La lectura relevante a 18 meses es la total, porque lo no-IA se reasigna por precio. Vigilar si la porcion IA de N3 supera 80-85%."
+      },
+      "g": {
+        "value": 1.4,
+        "low": 1.35,
+        "high": 1.5,
+        "evidence": "declarado",
+        "as_of": "2026-04-30",
+        "source": "N3 +40%, N2 ~+100% (Economic Daily/TrendForce)"
+      },
+      "lead_time_months": {
+        "value": 30,
+        "low": 24,
+        "high": 36,
+        "evidence": "declarado",
+        "as_of": "2026-04-30",
+        "source": "Ciclo de nodo avanzado"
+      },
+      "question": "¿hay obleas?",
+      "scope": "global",
+      "ai_share": "~11-12% de la capacidad total de nodo avanzado; ~60% del output N3 en 2026 (SemiAnalysis)"
+    }
+  ],
+  "demand": {
+    "_comment": "Multiplicadores anuales. TODOS declarados: la demanda deseada no es observable porque el mercado está racionado — lo que se mide es min(deseada, oferta). La absorción implícita (~x1.28/año) coincide con el crecimiento de oferta comprometida, que es justamente la firma de un mercado limitado por oferta.",
+    "multipliers": {
+      "agentes_desplegados": {
+        "value": 2.5,
+        "evidence": "declarado"
+      },
+      "tareas_por_agente": {
+        "value": 1.4,
+        "evidence": "declarado"
+      },
+      "tokens_por_tarea": {
+        "value": 1.6,
+        "evidence": "declarado"
+      },
+      "overhead_verificacion": {
+        "value": 1.15,
+        "evidence": "declarado"
+      }
+    },
+    "divisors": {
+      "serving_kernels_cache": {
+        "value": 1.8,
+        "evidence": "declarado"
+      },
+      "routing_destilacion": {
+        "value": 1.5,
+        "evidence": "declarado"
+      }
+    },
+    "known_limitation": "El modelo aplica una única D a todas las restricciones. Para la rama de sitios es incorrecto: lo que presiona los MW no es el crecimiento de tokens. El resultado de que la demanda se cancela solo se sostiene mientras los coeficientes demanda→restricción crezcan a ritmos parecidos."
+  },
+  "verification_tax": {
+    "_comment": "MEDIDO en el pipeline propio. Es un NIVEL, no una tasa de crecimiento — el modelo necesita la tasa. Sirve ya para el newsletter; para Capa 0 hay que derivar el crecimiento desde la retención de compromisos.",
+    "window": "2026-03-15 a 2026-09-12",
+    "editions": 57,
+    "ratio_agregado": {
+      "value": 0.435,
+      "low": 0.38,
+      "high": 0.58,
+      "evidence": "medido"
+    },
+    "mediana_mensual": 0.26,
+    "dispersion": "14x entre julio (0.04) y agosto (0.57)",
+    "split": {
+      "impuesto_qc": {
+        "value": 0.018,
+        "meaning": "revisar lo que vas a publicar"
+      },
+      "impuesto_vigilancia": {
+        "value": 0.43,
+        "meaning": "vigilar lo ya publicado contra evidencia nueva"
+      }
+    },
+    "produccion_descartada_por_qc": {
+      "ediciones_retenidas": 29,
+      "de_total": 57,
+      "tokens_aprox": 4000000,
+      "note": "~50% del gasto de redacción. El QC no cobra por rehacer, cobra por tirar. Parte es falso positivo conocido de held_fabrication."
+    },
+    "sin_clasificar_pct": 8.8,
+    "scaling_law": "La vigilancia escala con el stock de compromisos abiertos, no con el flujo de producción. El ratio converge a la duración media de vigilancia."
+  },
+  "key_indicator": {
+    "key": "u",
+    "name": "Carga TI real ÷ capacidad energizada",
+    "why": "Decide cuál de los dos eslabones del sitio energizado manda, y avisa del relevo: cuando u sube hacia 1, la asignación se despejó y el techo físico toma el control.",
+    "status": "NO EXISTE MEDICIÓN PÚBLICA DIRECTA",
+    "editorial_note": "Esa ausencia es material publicable: la cifra que decide si la infraestructura de IA está llena o vacía no la mide nadie."
+  },
+  "resultado": {
+    "_comment": "Indices h*g^1.5. Tras la correccion del sitio energizado el cuadro pasa de 3 apretadas + 2 holgadas a CUATRO apretadas + UNA holgada. Dentro de las cuatro no hay orden defendible: el rango del sitio (1.49-1.99) solapa a las otras tres enteras.",
+    "grupo_apretado": {
+      "empaquetado_cowos": 1.57,
+      "asignacion_contractual": 1.62,
+      "memoria_hbm": 1.7,
+      "sitio_energizado_fisico": 1.8
+    },
+    "grupo_holgado": {
+      "silicio_logica": 2.73
+    },
+    "separacion_del_silicio_pct": 52,
+    "rango_sitio_energizado": [
+      1.49,
+      1.99
+    ],
+    "tesis": "No hay un cuello de botella: hay cuatro empatados y no se puede determinar cual aprieta primero. El debate publico no se resuelve porque no tiene solucion. Lo unico claramente holgado son las obleas de logica, que es lo que nadie menciona.",
+    "evidencia_de_migracion": "Epoch AI, mar 2026: 'Cuando el empaquetado se aflojo, el HBM se tenso.' Migracion observada, no modelada. Con cuatro empatadas este mecanismo gana peso: la rotacion ES el fenomeno.",
+    "que_se_cayo": "La version anterior afirmaba que el consenso senala lo mas holgado (gigavatios). Ya no se sostiene: la separacion entre el sitio y el empaquetado paso del 72% al 15%, dentro de nuestras propias barras de error."
+  },
+  "revision": "2 — corrección del sitio energizado tras el red team"
+}

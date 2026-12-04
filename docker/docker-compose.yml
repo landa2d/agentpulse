@@ -1,0 +1,499 @@
+# OpenClaw AgentPulse — Multi-Service Docker Compose
+# Services: telegram-relay (Telegram), gato_brain (intelligence API), analyst, processor, research,
+# newsletter, llm-proxy, lab-data-provider, web, docker-socket-proxy
+#
+# Monday pipeline: scrapers → analyst → spotlight selection → research agent → newsletter
+# Secrets: each service declares ONLY the config/.env vars it reads, interpolated from
+# docker/.env (symlink to ../config/.env). No service uses env_file (A5, 2026-12-01).
+
+x-common-env: &common-env
+  AGENTPULSE_ENABLED: "true"
+  AGENTPULSE_OPENAI_MODEL: deepseek-chat
+
+# Single source of proxy wiring (spec 02 / WS-25): every Python service routes
+# ALL LLM traffic through llm-proxy. Never merge into llm-proxy itself (loop).
+x-proxy-env: &proxy-env
+  OPENAI_BASE_URL: http://llm-proxy:8200/v1
+  DEEPSEEK_BASE_URL: http://llm-proxy:8200/v1
+  LLM_PROXY_URL: http://llm-proxy:8200
+
+services:
+  # ═══════════════════════════════════════════════════════
+  # TELEGRAM RELAY — owner-only bridge Telegram ↔ gato_brain (replaced OpenClaw "gato",
+  # operator decision 2026-12-01). Holds the bot token, owner id and gato_brain secret —
+  # no LLM key. Everything not from TELEGRAM_OWNER_ID is ignored (A1).
+  # ═══════════════════════════════════════════════════════
+  telegram-relay:
+    build:
+      context: ./telegram-relay
+      dockerfile: Dockerfile
+    container_name: agentpulse-telegram-relay
+    restart: unless-stopped
+    environment:
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:?must be set in config/.env}
+      TELEGRAM_OWNER_ID: ${TELEGRAM_OWNER_ID:?must be set in config/.env}
+      GATO_BRAIN_SECRET: ${GATO_BRAIN_SECRET:?must be set in config/.env}
+      GATO_BRAIN_URL: http://gato_brain:8100
+    depends_on:
+      - gato_brain
+    networks:
+      - agentpulse-net
+    read_only: true
+    tmpfs:
+      - /tmp:size=8m,uid=1000,gid=1000,mode=1700
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    mem_limit: 64m
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+    healthcheck:
+      # The poll loop touches /tmp/heartbeat at least every ~60 s (getUpdates timeout 50 s).
+      test: ["CMD", "python3", "-c", "import os,sys,time; sys.exit(0 if time.time()-os.path.getmtime('/tmp/heartbeat') < 300 else 1)"]
+      interval: 60s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+
+  # ═══════════════════════════════════════════════════════
+  # GATO BRAIN — Conversational intelligence middleware
+  # ═══════════════════════════════════════════════════════
+  gato_brain:
+    build:
+      context: ./gato_brain
+      dockerfile: Dockerfile
+    container_name: agentpulse-gato-brain
+    restart: unless-stopped
+    environment:
+      <<: [*common-env, *proxy-env]
+      # Secrets: ONLY what this service reads (A5, 2026-12-01) — no env_file, so a compromise
+      # of this container does not leak the rest of config/.env. New var? Add it here.
+      SUPABASE_URL: ${SUPABASE_URL:?must be set in config/.env}
+      SUPABASE_SERVICE_KEY: ${SUPABASE_SERVICE_KEY:?must be set in config/.env}
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:?must be set in config/.env}
+      TELEGRAM_OWNER_ID: ${TELEGRAM_OWNER_ID:?must be set in config/.env}
+      GATO_BRAIN_SECRET: ${GATO_BRAIN_SECRET:?must be set in config/.env}
+      LLM_PROXY_TRANSLATOR_KEY: ${LLM_PROXY_TRANSLATOR_KEY:?must be set in config/.env}
+      TAVILY_API_KEY: ${TAVILY_API_KEY:-}
+      AGENT_NAME: gato_brain
+      GATO_BRAIN_PORT: "8100"
+      OPENCLAW_DATA_DIR: /home/openclaw/.openclaw
+      AGENT_API_KEY: ${LLM_PROXY_GATO_KEY:?must be set in config/.env}
+      LOG_LEVEL: info
+      # /cto status|logs + /ops/container-status: read-only allowlist proxy (A3)
+      DOCKER_HOST: tcp://docker-socket-proxy:2375
+    volumes:
+      - ../data/openclaw/workspace:/home/openclaw/.openclaw/workspace:ro
+      - ../config:/home/openclaw/.openclaw/config:ro
+      - ../config/persona.md:/home/openclaw/persona.md:ro
+      # AgentPulse repo, READ-ONLY: /cto git|search and /economics (--dry-run, no writes).
+      # A3 stage 2 (2026-11-30): the /code engine and /cto arch were retired, so the Claude
+      # CLI credentials (/home/operator/.claude*), /opt/code-workspaces, /opt/lab and the deleted
+      # /opt/rivalscope are no longer mounted, and the repo is no longer writable.
+      # Mounted at /srv (stage 3): the non-root process cannot traverse the image's /root.
+      - /opt/agentpulse:/srv/bitcoin_bot:ro
+      # NO docker.sock (A3, 2026-11-30): Docker is read-only via docker-socket-proxy.
+    # A3 stage 3 (2026-11-30): runs as openclaw (uid 1000, USER in the Dockerfile), no
+    # capabilities, no privilege escalation, read-only root filesystem.
+    read_only: true
+    tmpfs:
+      - /tmp:size=64m,uid=1000,gid=1000,mode=1700
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    mem_limit: 1536m
+    depends_on:
+      - llm-proxy
+      - docker-socket-proxy
+    networks:
+      - agentpulse-net
+      - docker-ctl
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8100/health')"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+
+  # ═══════════════════════════════════════════════════════
+  # ANALYST — Direct OpenAI intelligence agent
+  # ═══════════════════════════════════════════════════════
+  analyst:
+    build:
+      context: ./analyst
+      dockerfile: Dockerfile
+    container_name: agentpulse-analyst
+    restart: unless-stopped
+    environment:
+      <<: [*common-env, *proxy-env]
+      # Secrets: ONLY what this service reads (A5, 2026-12-01) — no env_file, so a compromise
+      # of this container does not leak the rest of config/.env. New var? Add it here.
+      SUPABASE_URL: ${SUPABASE_URL:?must be set in config/.env}
+      SUPABASE_SERVICE_KEY: ${SUPABASE_SERVICE_KEY:?must be set in config/.env}
+      AGENT_NAME: analyst
+      # Liveness: exit + Docker restart if the main loop stalls this long (longest task 90d: 30 min).
+      LIVENESS_MAX_STALL_SECONDS: "2700"
+      ANALYST_POLL_INTERVAL: "15"
+      ANALYST_MODEL: deepseek-chat
+      OPENCLAW_DATA_DIR: /home/openclaw/.openclaw
+      LOG_LEVEL: info
+      # Route LLM calls through the proxy (key from config/.env via docker/.env)
+      OPENAI_API_KEY: ${LLM_PROXY_ANALYST_KEY:?must be set in config/.env}
+      DEEPSEEK_API_KEY: ${LLM_PROXY_ANALYST_KEY:?must be set in config/.env}
+      AGENT_API_KEY: ${LLM_PROXY_ANALYST_KEY:?must be set in config/.env}
+    volumes:
+      - ../data/openclaw/workspace:/home/openclaw/.openclaw/workspace
+      - ../data/openclaw/agents/analyst:/home/openclaw/.openclaw/agents/analyst
+      - ../skills/analyst:/home/openclaw/.openclaw/skills/analyst:ro
+      - ../config:/home/openclaw/.openclaw/config:ro
+    mem_limit: 256m
+    depends_on:
+      processor:
+        condition: service_healthy
+      llm-proxy:
+        condition: service_healthy
+    networks:
+      - agentpulse-net
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+    healthcheck:
+      # A3 step 3 (2026-11-30): heartbeat age, not pgrep — sees a HUNG loop, not just a live PID.
+      test: ["CMD", "python3", "-c", "import os,sys,time; m=int(os.environ.get('LIVENESS_MAX_STALL_SECONDS','2700')); sys.exit(0 if time.time()-os.path.getmtime('/tmp/heartbeat') < m else 1)"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+
+  # ═══════════════════════════════════════════════════════
+  # NEWSLETTER — Direct Anthropic newsletter writer
+  # ═══════════════════════════════════════════════════════
+  newsletter:
+    build:
+      context: ./newsletter
+      dockerfile: Dockerfile
+    container_name: agentpulse-newsletter
+    restart: unless-stopped
+    environment:
+      <<: [*common-env, *proxy-env]
+      # Secrets: ONLY what this service reads (A5, 2026-12-01) — no env_file, so a compromise
+      # of this container does not leak the rest of config/.env. New var? Add it here.
+      SUPABASE_URL: ${SUPABASE_URL:?must be set in config/.env}
+      SUPABASE_SERVICE_KEY: ${SUPABASE_SERVICE_KEY:?must be set in config/.env}
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:?must be set in config/.env}
+      TELEGRAM_OWNER_ID: ${TELEGRAM_OWNER_ID:?must be set in config/.env}
+      GITHUB_TOKEN: ${GITHUB_TOKEN:-}
+      LLM_PROXY_EVAL_KEY: ${LLM_PROXY_EVAL_KEY:?must be set in config/.env}
+      AGENT_NAME: newsletter
+      # Liveness: exit + Docker restart if the main loop stalls this long (longest task 90d: 13 min).
+      LIVENESS_MAX_STALL_SECONDS: "2700"
+      OPENCLAW_DATA_DIR: /home/openclaw/.openclaw
+      NEWSLETTER_MODEL: claude-sonnet-4-6
+      NEWSLETTER_POLL_INTERVAL: "30"
+      LOG_LEVEL: info
+      # Route LLM calls through the proxy (key from config/.env via docker/.env)
+      OPENAI_API_KEY: ${LLM_PROXY_NEWSLETTER_KEY:?must be set in config/.env}
+      DEEPSEEK_API_KEY: ${LLM_PROXY_NEWSLETTER_KEY:?must be set in config/.env}
+      AGENT_API_KEY: ${LLM_PROXY_NEWSLETTER_KEY:?must be set in config/.env}
+    volumes:
+      - ../data/openclaw/workspace:/home/openclaw/.openclaw/workspace
+      - ../data/openclaw/agents/newsletter:/home/openclaw/.openclaw/agents/newsletter
+      - ../skills/newsletter:/home/openclaw/.openclaw/skills/newsletter:ro
+      - ../config:/home/openclaw/.openclaw/config:ro
+    mem_limit: 256m
+    depends_on:
+      processor:
+        condition: service_healthy
+      llm-proxy:
+        condition: service_healthy
+    networks:
+      - agentpulse-net
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+    healthcheck:
+      # A3 step 3 (2026-11-30): heartbeat age, not pgrep — sees a HUNG loop, not just a live PID.
+      test: ["CMD", "python3", "-c", "import os,sys,time; m=int(os.environ.get('LIVENESS_MAX_STALL_SECONDS','2700')); sys.exit(0 if time.time()-os.path.getmtime('/tmp/heartbeat') < m else 1)"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+
+  # ═══════════════════════════════════════════════════════
+  # RESEARCH — Conviction-driven thesis builder (Anthropic)
+  # ═══════════════════════════════════════════════════════
+  research:
+    build:
+      context: ./research
+      dockerfile: Dockerfile
+    container_name: agentpulse-research
+    restart: unless-stopped
+    environment:
+      <<: [*common-env, *proxy-env]
+      # Secrets: ONLY what this service reads (A5, 2026-12-01) — no env_file, so a compromise
+      # of this container does not leak the rest of config/.env. New var? Add it here.
+      SUPABASE_URL: ${SUPABASE_URL:?must be set in config/.env}
+      SUPABASE_SERVICE_KEY: ${SUPABASE_SERVICE_KEY:?must be set in config/.env}
+      AGENT_NAME: research
+      # Liveness: exit + Docker restart if the main loop stalls this long (longest task 90d: 1.2 min).
+      LIVENESS_MAX_STALL_SECONDS: "1800"
+      AGENT_API_KEY: ${LLM_PROXY_RESEARCH_KEY:?must be set in config/.env}
+      RESEARCH_MODEL: claude-sonnet-4-6
+      RESEARCH_POLL_INTERVAL: "60"
+      OPENCLAW_DATA_DIR: /home/openclaw/.openclaw
+      LOG_LEVEL: info
+    volumes:
+      - ../data/openclaw/workspace:/home/openclaw/.openclaw/workspace
+      - ../config:/home/openclaw/.openclaw/config:ro
+      - ../templates/research/IDENTITY.md:/home/openclaw/IDENTITY.md:ro
+    mem_limit: 256m
+    depends_on:
+      llm-proxy:
+        condition: service_healthy
+      processor:
+        condition: service_healthy
+    networks:
+      - agentpulse-net
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+    healthcheck:
+      # A3 step 3 (2026-11-30): heartbeat age, not pgrep — sees a HUNG loop, not just a live PID.
+      test: ["CMD", "python3", "-c", "import os,sys,time; m=int(os.environ.get('LIVENESS_MAX_STALL_SECONDS','2700')); sys.exit(0 if time.time()-os.path.getmtime('/tmp/heartbeat') < m else 1)"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+
+  # ═══════════════════════════════════════════════════════
+  # PROCESSOR — Background scraper & task orchestrator
+  # ═══════════════════════════════════════════════════════
+  processor:
+    build:
+      context: ./processor
+      dockerfile: Dockerfile
+    container_name: agentpulse-processor
+    restart: unless-stopped
+    environment:
+      <<: [*common-env, *proxy-env]
+      # Secrets: ONLY what this service reads (A5, 2026-12-01) — no env_file, so a compromise
+      # of this container does not leak the rest of config/.env. New var? Add it here.
+      SUPABASE_URL: ${SUPABASE_URL:?must be set in config/.env}
+      SUPABASE_SERVICE_KEY: ${SUPABASE_SERVICE_KEY:?must be set in config/.env}
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:?must be set in config/.env}
+      TELEGRAM_OWNER_ID: ${TELEGRAM_OWNER_ID:?must be set in config/.env}
+      GATO_BRAIN_SECRET: ${GATO_BRAIN_SECRET:?must be set in config/.env}
+      LLM_PROXY_TRANSLATOR_KEY: ${LLM_PROXY_TRANSLATOR_KEY:?must be set in config/.env}
+      RESEND_API_KEY: ${RESEND_API_KEY:?must be set in config/.env}
+      GITHUB_TOKEN: ${GITHUB_TOKEN:-}
+      MOLTBOOK_API_BASE: ${MOLTBOOK_API_BASE:-}
+      MOLTBOOK_API_TOKEN: ${MOLTBOOK_API_TOKEN:-}
+      OPENAI_MODEL: ${OPENAI_MODEL:-}
+      AGENTPULSE_ANALYSIS_INTERVAL_HOURS: ${AGENTPULSE_ANALYSIS_INTERVAL_HOURS:-}
+      AGENTPULSE_SCRAPE_INTERVAL_HOURS: ${AGENTPULSE_SCRAPE_INTERVAL_HOURS:-}
+      X_API_KEY: ${X_API_KEY:-}
+      X_API_SECRET: ${X_API_SECRET:-}
+      X_ACCESS_TOKEN: ${X_ACCESS_TOKEN:-}
+      X_ACCESS_TOKEN_SECRET: ${X_ACCESS_TOKEN_SECRET:-}
+      X_BEARER_TOKEN: ${X_BEARER_TOKEN:-}
+      # Route LLM calls through the proxy (key from config/.env via docker/.env)
+      OPENAI_API_KEY: ${LLM_PROXY_PROCESSOR_KEY:?must be set in config/.env}
+      DEEPSEEK_API_KEY: ${LLM_PROXY_PROCESSOR_KEY:?must be set in config/.env}
+      AGENT_API_KEY: ${LLM_PROXY_PROCESSOR_KEY:?must be set in config/.env}
+    volumes:
+      - ../data/openclaw/workspace:/home/openclaw/.openclaw/workspace
+      - ../config:/home/openclaw/.openclaw/config:ro
+    mem_limit: 256m
+    depends_on:
+      llm-proxy:
+        condition: service_healthy
+    networks:
+      - agentpulse-net
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+    healthcheck:
+      test: ["CMD", "pgrep", "-f", "agentpulse_processor.py"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+
+  # ═══════════════════════════════════════════════════════
+  # LLM PROXY — Transparent proxy between agents and LLM providers
+  # ═══════════════════════════════════════════════════════
+  llm-proxy:
+    build:
+      context: ./llm-proxy
+      dockerfile: Dockerfile
+    container_name: agentpulse-llm-proxy
+    restart: unless-stopped
+    environment:
+      <<: *common-env
+      # Secrets: ONLY what this service reads (A5, 2026-12-01) — no env_file, so a compromise
+      # of this container does not leak the rest of config/.env. New var? Add it here.
+      SUPABASE_URL: ${SUPABASE_URL:?must be set in config/.env}
+      SUPABASE_SERVICE_KEY: ${SUPABASE_SERVICE_KEY:?must be set in config/.env}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:?must be set in config/.env}
+      DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:?must be set in config/.env}
+      ANTHROPIC_AGENT_KEY: ${ANTHROPIC_AGENT_KEY:?must be set in config/.env}
+      AGENT_NAME: llm-proxy
+      LLM_PROXY_PORT: "8200"
+      LLM_PROXY_ADMIN_KEY: ${LLM_PROXY_ADMIN_KEY:-}
+      OPENCLAW_DATA_DIR: /home/openclaw/.openclaw
+      LOG_LEVEL: info
+    ports:
+      - "127.0.0.1:8200:8200"
+    volumes:
+      - ../config:/home/openclaw/.openclaw/config:ro
+    mem_limit: 256m
+    networks:
+      - agentpulse-net
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8200/v1/proxy/health')"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 15s
+
+  # ═══════════════════════════════════════════════════════
+  # LAB DATA PROVIDER — Web research service (agent-to-agent)
+  # ═══════════════════════════════════════════════════════
+  lab-data-provider:
+    build:
+      context: ./lab-data-provider
+      dockerfile: Dockerfile
+    container_name: agentpulse-lab-data-provider
+    restart: unless-stopped
+    environment:
+      <<: [*common-env, *proxy-env]
+      # Secrets: ONLY what this service reads (A5, 2026-12-01) — no env_file, so a compromise
+      # of this container does not leak the rest of config/.env. New var? Add it here.
+      TAVILY_API_KEY: ${TAVILY_API_KEY:-}
+      AGENT_NAME: lab_data-provider
+      AGENT_API_KEY: ${LLM_PROXY_LABDATA_KEY:?must be set in config/.env}
+      DATA_PROVIDER_PORT: "8300"
+      LOG_LEVEL: info
+    mem_limit: 256m
+    depends_on:
+      llm-proxy:
+        condition: service_healthy
+    networks:
+      - agentpulse-net
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  # ═══════════════════════════════════════════════════════
+  # WEB — Newsletter archive (Caddy + static SPA)
+  # ═══════════════════════════════════════════════════════
+  web:
+    build:
+      context: ./web
+      dockerfile: Dockerfile
+      # Public values baked into app.js at build (A6): the runtime env carries NO secrets.
+      args:
+        SUPABASE_URL: ${SUPABASE_URL:?must be set in config/.env}
+        SUPABASE_ANON_KEY: ${SUPABASE_ANON_KEY:?must be set in config/.env}
+    container_name: agentpulse-web
+    restart: unless-stopped
+    networks:
+      - agentpulse-net
+    ports:
+      - "80:80"
+      - "443:443"
+    # A6 (2026-12-02): the only internet-facing service runs as uid 1000 (Dockerfile USER),
+    # rootfs read-only, zero capabilities. Binding 80/443 without CAP_NET_BIND_SERVICE works
+    # because unprivileged ports start at 0 inside this netns — set explicitly, not assumed.
+    # Writable: the two caddy volumes (certs/ACME state, autosave) — owned by 1000.
+    sysctls:
+      net.ipv4.ip_unprivileged_port_start: 0
+    read_only: true
+    tmpfs:
+      - /tmp:size=16m,uid=1000,gid=1000
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    volumes:
+      - caddy-data:/data
+      - caddy-config:/config
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/health"]
+      interval: 60s
+      timeout: 5s
+      retries: 3
+    mem_limit: 128m
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  # ═══════════════════════════════════════════════════════
+  # DOCKER SOCKET PROXY — read-only allowlist for gato_brain (A3, 2026-11-30)
+  # The ONLY container with the Docker socket. Allowlist + rationale: haproxy.cfg.
+  # No ports published; reachable only on the internal `docker-ctl` network.
+  # ═══════════════════════════════════════════════════════
+  docker-socket-proxy:
+    image: haproxy:3.2-alpine@sha256:7816a9801a6846b912bc37e48529808e2fa87c3c47992441940f68e393ebcfeb
+    container_name: agentpulse-docker-proxy
+    restart: unless-stopped
+    # Runs as the image's non-root `haproxy` user; the host `docker` group grants
+    # read/write on the socket (gid of the host's docker group — `getent group docker`).
+    group_add:
+      - "${DOCKER_GID:-988}"
+    volumes:
+      - ./docker-socket-proxy/haproxy.cfg:/usr/local/etc/haproxy/haproxy.cfg:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    networks:
+      - docker-ctl
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    mem_limit: 64m
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+networks:
+  agentpulse-net:
+    driver: bridge
+  # Internal-only: no external routing; members = docker-socket-proxy + gato_brain.
+  docker-ctl:
+    internal: true
+
+volumes:
+  caddy-data:
+  caddy-config:

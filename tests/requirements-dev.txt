@@ -1,0 +1,12 @@
+# Test / lint environment. Mirrors the service images (Python 3.12).
+# Local:  uv venv --python 3.12 .venv
+#         uv pip install --python .venv/bin/python -r tests/requirements-dev.txt \
+#             $(printf -- '-r %s ' docker/*/requirements.txt)
+# CI installs exactly the same (.github/workflows/ci.yml).
+pytest>=8
+pytest-asyncio>=0.23
+pytest-timeout>=2.3
+ruff==0.17.6
+# Packages the legacy suite imports at collect time beyond the service requirements:
+markdown
+uvicorn[standard]

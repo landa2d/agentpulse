@@ -1,0 +1,14 @@
+# Ruff — deliberately permissive baseline (2026-12-02).
+# Blocks only what is a real bug at runtime: syntax errors and undefined names.
+# Style rules are NOT enforced on this codebase yet; widen `select` file by file.
+target-version = "py312"
+line-length = 120
+extend-exclude = [".venv", "supabase"]
+
+[lint]
+select = [
+  "E9",   # syntax / IO errors
+  "F63",  # invalid comparisons (e.g. `is` with a literal)
+  "F7",   # syntax errors in statements (break outside loop, …)
+  "F82",  # undefined names
+]

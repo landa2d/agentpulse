@@ -1,0 +1,355 @@
+/* === AgentPulse v2.0 — Design-System Base === */
+/* Single light-mode token layer (COLOR-01/02) + Source Serif 4 / IBM Plex Mono
+   typography (TYPE-01/02/03). Loaded FIRST in index.html so its :root and serif
+   body win the cascade over the legacy component rules in style-shared.css.
+   Hand-authored CSS, no build step. Nav-shell / tab / back-control styles are
+   Plan 02 — this file ships tokens + body typography + display classes only. */
+
+/* ── Design Tokens ───────────────────────────────────────────── */
+
+/* ART-07 (2026-09-14): el sitio es de capa única CLARA y ahora lo DECLARA. Sin esta
+   línea el UA queda en 'normal' (hoy claro, pero a merced de cualquier meta o UA
+   futuro); con SO en oscuro, un color-scheme dark pintaría oscuros los form controls
+   y las scrollbars sobre fondo claro. El artículo vivo traía color-scheme:light dark
+   en su standalone — retirado al integrarlo; esta línea fija la política del sitio. */
+html { color-scheme: light; }
+
+:root {
+  /* Color — single light-mode palette, ONE violet accent (COLOR-01/02) */
+  --bg:#faf8f5;
+  --surface:#ffffff;
+  --ink:#1a1916;
+  --ink-soft:#55514a;
+  --ink-faint:#8a857c;
+  --line:#e7e2da;
+  --line-strong:#d8d2c7;
+  --accent:#5b3df5;
+  --accent-soft:#efeaff;
+  --accent-ink:#4a2fd6;
+
+  /* Legacy-token compatibility bridge (COLOR-01 — applied site-wide).
+     The retired dark body.technical/.strategic blocks were the SOLE definition
+     site for these component token names, which style-shared.css still consumes
+     for global chrome (body/article text, borders, footer bottom-bar, subscribe
+     CTA + input, code/quote surfaces, mode toggle). Re-home them onto the new
+     light palette here so the foundation actually renders site-wide. Phases
+     12-13 restyle these components and may retire these aliases. */
+  --text-primary:var(--ink);
+  --text-body:var(--ink);
+  --text-secondary:var(--ink-soft);
+  --text-hint:var(--ink-faint);
+  --border:var(--line);
+  --btn-bg:var(--accent);
+  /* On-accent text/icon color (RHYTHM-01): the semantic color for text on top
+     of a solid --accent fill. Aliases the on-accent whites so the color audit
+     is 100% token-only on loaded routes. */
+  --on-accent:#fff;
+  --btn-text:var(--on-accent);
+  --btn-secondary-border:var(--line-strong);
+  --input-bg:var(--surface);
+  --code-bg:var(--line);
+  --pre-bg:var(--line);
+  --blockquote-bg:var(--accent-soft);
+  --toggle-bg:var(--accent-soft);
+  --toggle-inactive:var(--ink-faint);
+  --bar-bg:var(--surface);
+  --bar-border:var(--line);
+  --bar-text:var(--ink-soft);
+
+  /* Font stacks (TYPE-01/02) — serif for reading, mono for UI chrome only */
+  --serif:'Source Serif 4', Georgia, serif;
+  --mono:'IBM Plex Mono', ui-monospace, monospace;
+
+  /* Spacing — 4px grid */
+  --space-xs:4px;
+  --space-sm:8px;
+  --space-md:16px;
+  --space-lg:24px;
+  --space-xl:32px;
+  --space-2xl:48px;
+  --space-3xl:64px;
+
+  /* Radius — 3 / 7 / 8 / 10 set */
+  --radius:10px;
+  --radius-sm:7px;
+  --radius-btn:8px;
+  --radius-dot:3px;
+
+  /* Width axes (WIDTH-01, D-01) — two coexisting, both-centered max-widths that
+     kill the dead left gutter (D-06). Operator-locked mockup values, verbatim:
+     --measure for reading copy (~60–70 char lines), --wide for tiled content,
+     --gutter as responsive side padding applied via padding-inline. Defined here
+     in style-base.css (loads FIRST) so the tokens win the cascade. */
+  --measure: 64ch;
+  --wide: 1080px;
+  --gutter: clamp(1.25rem, 5vw, 3.5rem);
+}
+
+/* ── Base Body Typography (TYPE-01/TYPE-03) ──────────────────── */
+/* Serif 18px / 1.62 reading base; no body-level monospace anywhere. */
+
+body {
+  font-family:var(--serif);
+  font-size:18px;
+  line-height:1.62;
+  background:var(--bg);
+  color:var(--ink);
+}
+
+/* ── Display / Eyebrow Type Classes (D-02) ───────────────────── */
+/* Ship the CSS only; hero DOM restructure is Phase 12. Weights 400/600 only. */
+
+.page-title {
+  font-family:var(--serif);
+  font-size:clamp(30px, 5vw, 46px);
+  font-weight:600;
+  line-height:1.12;
+  letter-spacing:-.015em;
+}
+
+.eyebrow {
+  font-family:var(--mono);
+  font-size:11px;
+  font-weight:600;
+  text-transform:uppercase;
+  letter-spacing:.2em;
+  color:var(--accent-ink);
+}
+
+/* ── Centered width axes (WIDTH-01, D-01) ────────────────────── */
+/* Two reusable, both-centered containers that replace the single 720px
+   .container. .prose holds a ~60–70 char reading line (--measure); .wide holds
+   tiled content (lists, the map grid, card grids) on the --wide band. Both center
+   via margin-inline:auto and carry the responsive --gutter as padding-inline.
+   Naming is .wide/.prose (NOT .container-wide) per D-01. */
+.prose {
+  max-width: var(--measure);
+  margin-inline: auto;
+  padding-inline: var(--gutter);
+}
+
+.wide {
+  max-width: var(--wide);
+  margin-inline: auto;
+  padding-inline: var(--gutter);
+}
+
+/* ── Nav Shell: sticky 3-tab header (NAV-01..04, Plan 02) ─────── */
+/* All colors reference :root tokens except the two locked literals the UI-SPEC
+   specifies: the translucent header bg rgba(250,248,245,.86) and the active-tab
+   border #ddd2ff. Weights 400/600 only. Chrome paddings snapped to the 4px grid. */
+/* SCOPE (quick task 260609-ivq maturity-overlap fix): the sticky chrome is the
+   nav shell ONLY — the <header> that is a DIRECT CHILD of <body> (index.html).
+   Selector is `body > header` (NOT bare `header`) so the in-content
+   <header class="block-header"> emitted by renderBlock (nested deep inside
+   #block-content) does NOT inherit sticky/top/z-index. The bare type selector
+   used to match block-header too, sticking it to viewport-top and riding the
+   maturity pill up over the nav — that was the overlap bug. */
+
+body > header { position:sticky;
+  top:0;
+  z-index:50;
+  background:rgba(250,248,245,.86);
+  backdrop-filter:saturate(140%) blur(10px);
+  -webkit-backdrop-filter:saturate(140%) blur(10px);
+  border-bottom:1px solid var(--line);
+}
+
+.nav {
+  display:flex;
+  align-items:center;
+  gap:var(--space-md);
+  padding:12px var(--space-lg);
+  max-width: var(--wide);  /* D-02 — share ONE centered axis with the wide content below so nav and content edges align (was 880px) */
+  margin:0 auto;
+}
+
+/* Brand: dot + AGENTPULSE wordmark, links to Newsletter home (#/) */
+.brand {
+  display:inline-flex;
+  align-items:center;
+  gap:var(--space-sm);
+  font-family:var(--mono);
+  font-weight:600;
+  font-size:14px;
+  letter-spacing:.08em;
+  color:var(--ink);
+  text-decoration:none;
+  flex-shrink:0;
+}
+
+.dot {
+  width:9px;
+  height:9px;
+  border-radius:50%;
+  background:var(--accent);
+}
+
+/* Tab container — center region; pushes Subscribe to the right */
+.tabs {
+  display:flex;
+  align-items:center;
+  gap:var(--space-sm);
+  margin-right:auto;
+}
+
+/* Tab REST state — weight 400 (UI-SPEC override of mockup's 500) */
+.tab {
+  display:inline-flex;       /* equal height + vertically-centered label */
+  align-items:center;
+  white-space:nowrap;        /* never wrap to a 2nd row — keeps all tabs the same height */
+  font-family:var(--mono);
+  font-size:12.5px;
+  font-weight:400;
+  letter-spacing:.02em;
+  color:var(--ink-soft);
+  padding:8px 12px;
+  border-radius:var(--radius-sm);
+  border:1px solid transparent;  /* matches .active's 1px border → no height shift when highlighted */
+  text-decoration:none;
+}
+
+/* Active tab — accent-soft fill, accent-ink text, locked border, weight 600 */
+.tab.active {
+  color:var(--accent-ink);
+  background:var(--accent-soft);
+  border-color:#ddd2ff;
+  font-weight:600;
+}
+
+/* Subscribe button — solid accent, white text, reuses scrollToSubscribe() */
+.subscribe {
+  font-family:var(--mono);
+  font-size:12.5px;
+  font-weight:600;
+  letter-spacing:.06em;
+  text-transform:uppercase;
+  background:var(--accent);
+  color:var(--on-accent);
+  border:none;
+  border-radius:var(--radius-btn);
+  padding:8px 16px;
+  cursor:pointer;
+  flex-shrink:0;
+}
+
+.subscribe:hover {
+  background:var(--accent-ink);
+}
+
+/* ── Back-control: ← Back to [section] (NAV-03) ──────────────── */
+.backlink {
+  display:inline-flex;
+  align-items:center;
+  gap:var(--space-xs);
+  font-family:var(--mono);
+  font-size:12.5px;
+  font-weight:400;
+  color:var(--ink-soft);
+  text-decoration:none;
+  background:none;
+  border:none;
+}
+
+.backlink:hover {
+  color:var(--accent-ink);
+}
+
+/* ── Responsive nav (D-05): ≤600px wrap tabs to scrollable row ── */
+/* Brand + Subscribe stay on the top row; the three tabs drop to a full-width,
+   horizontally-scrollable row below. Breakpoint lowered to 600 (D-05) to align
+   with the row-stack / grid-collapse line (D-04 two-tier: mobile 600 / tablet
+   880); the wrap-to-scrollable behavior is unchanged (D-12 — no hamburger). */
+@media (max-width:600px) {
+  .nav {
+    flex-wrap:wrap;
+  }
+  .tabs {
+    order:3;
+    flex-basis:100%;
+    margin-right:0;
+    overflow-x:auto;
+  }
+}
+
+/* ── About stub (NAV/ABOUT) — minimal Phase 11 placeholder ────── */
+/* Full "What is AgentPulse" page is Phase 14 (ABOUT-01); this just makes the
+   third tab land somewhere honest instead of falling through to the list. */
+.about-stub {
+  padding-top:var(--space-2xl);
+}
+.about-stub .page-title {
+  margin-top:var(--space-md);
+}
+.about-lede {
+  font-family:var(--serif);
+  font-size:17px;
+  line-height:1.6;
+  color:var(--ink-soft);
+  max-width:60ch;
+  margin:var(--space-lg) 0 var(--space-2xl);
+}
+.about-stub .backlink {
+  font-size:12.5px;
+}
+
+/* ── Phase 21: single-scroll landing — scroll behavior + section rhythm (SCROLL-02) ──── */
+/* The ONLY net-new scroll/motion CSS in the codebase (no pre-existing scroll-behavior /
+   scroll-margin / prefers-reduced-motion rule). Source: mockup :231 + 21-RESEARCH Code
+   Examples. Token-only — never a hex literal. Does NOT touch the Phase-20 width tokens or
+   the body > header sticky rule. The scroll-spy reuses the existing .tab.active fill (no
+   new active-state rule). Rule bodies are kept on ONE physical line each per the gate. */
+
+/* (A) Smooth-scroll on nav-anchor clicks, declaratively — reduced-motion-gated below for
+   free (A11Y-01 must-not-regress; the net-new motion this phase introduces is motion-safe).
+   R32-TABS: tab switches no longer scroll in-page (JS resets to top on switch), but the
+   token stays valid + harmless for any residual anchor jump. */
+html { scroll-behavior: smooth; }
+
+/* R32-TABS (contained tabs): the single-scroll section rhythm/anchor-offset rules were
+   removed here — with one section shown at a time (display:none on the other three) there
+   is never an anchor jump into a below-fold section, and two sections are never adjacent, so
+   the scroll-margin-top offset and the inter-section border-top divider no longer apply. */
+
+/* (A, gate) D-10 canonical reduced-motion global reset — replaces the prior scroll-only
+   gate. Suppresses ALL animation, transition, and smooth-scroll under the user's
+   reduce-motion preference: it overrides html { scroll-behavior: smooth } at :296, every
+   hover transition, and any animation (A11Y-01 — net-new motion stays motion-safe). */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  /* D-11 cascade win — out-specifies style-shared.css:32 .mode-transitioning * !important
+     theme transition. That rule is specificity (0,1,0) !important AND loads LATER than
+     style-base.css, so the bare * reset (0,0,0) above loses to it on BOTH specificity and
+     source order. The doubled .mode-transitioning.mode-transitioning class is (0,2,0) >
+     (0,1,0), winning regardless of source order so reduced-motion suppresses the theme fade.
+     Do NOT "simplify" the doubled class away — it is the load-bearing cascade override. */
+  .mode-transitioning.mode-transitioning,
+  .mode-transitioning.mode-transitioning *,
+  .mode-transitioning.mode-transitioning *::before,
+  .mode-transitioning.mode-transitioning *::after {
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* (D) Uniform landing-section width (operator live-verify 2026-06-11): all four landing
+   sections must present the SAME --wide band AND their copy must FILL that band edge-to-edge.
+   Two coordinated parts:
+     1. index.html: #signals + #about content wrappers carry .wide like #newsletter/#map, so
+        every section frames at the centered --wide band.
+     2. here: landing .prose drops BOTH the centering (margin-inline:auto) AND the ~64ch reading
+        cap (max-width:var(--measure)) so the text spans the full band, left-aligned to the same
+        left edge as the tiled rows/grids/pills — not a short centered/left column inside a wide
+        frame (operator: "the text within is still shorter and doesn't expand to the same width").
+   Scoped to #landing ONLY — detail-route (edition/block) reading prose keeps the centered ~64ch
+   measure (D-01/WIDTH-01 reading-line is untouched); the wide landing copy is the operator's
+   explicit landing-specific call. */
+#landing .prose { margin-inline: 0; padding-inline: 0; max-width: none; }
+/* De-dupe nested width wrappers (#signals-list inside .prose, the About .agent-row .wide):
+   the outer .content-area.wide already owns the centered band + gutter — neutralize the
+   inner .wide so it fills the band instead of re-capping/re-centering/double-guttering. */
+#landing .wide .wide { max-width: none; margin-inline: 0; padding-inline: 0; }

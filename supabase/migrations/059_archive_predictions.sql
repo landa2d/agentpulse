@@ -1,0 +1,42 @@
+-- ============================================================================
+-- Migration 059: Archive the predictions table (rename -> predictions_archive)
+-- ============================================================================
+-- OPERATOR DICTAMEN 2026-10-05: "quitar las predicciones, archivarlas" — the
+-- predictions feature is retired; the table is archived (renamed), never dropped.
+-- (Same-day-doc rule per CLAUDE.md: decision dictated 2026-10-05, recorded here
+-- 2026-10-05, quick task 261005-n7u.)
+--
+-- NUMBERING NOTE: 054 is deliberately absent (like 043) — 059 is correct and
+-- operator-dictated.
+--
+-- APPLY ORDER (orchestrator-owned, applied MANUALLY — never by the executor):
+--   1. Deploy the patched processor (all predictions-table reads/writes retired
+--      in docker/processor/agentpulse_processor.py, same quick task).
+--   2. THEN apply this migration.
+--   Applying before the processor deploy would 42P01 every retired code path
+--   still running in the old container.
+--
+-- NOTE — prediction_graduation_rules (migration 051, v2.5 indicators layer) is
+-- deliberately NOT touched: graduation is moot post-archive; the indicators
+-- track (Phase 38) decides its fate. Its FK prediction_graduation_rules.
+-- prediction_id REFERENCES public.predictions(id) follows the rename
+-- automatically (Postgres FKs bind to the table OID, not the name) — after this
+-- migration it reads REFERENCES predictions_archive(id) with no statement here
+-- touching that table. (The plan's "no incoming FKs" premise was wrong; this is
+-- the corrected record.)
+--
+-- MAP OF RESIDUAL READERS (out of dictated scope — processor-only retirement;
+-- these degrade to logged warnings post-archive, all exception-wrapped,
+-- verified read-only 2026-10-05; orchestrator decides cleanup):
+--   * docker/analyst/analyst_poller.py — prediction monitor (L919 fetch,
+--     L1039 update, L1105-1166 null-date/stale/overdue sweeps).
+--   * docker/research/research_agent.py — spotlight prediction insert (L757,
+--     warning-wrapped).
+--   * docker/gato_brain/query_templates.py — predictions query templates
+--     (_exec_predictions_by_status L148-150, status scan L251, template
+--     registry L279-281).
+--
+-- Indexes and RLS policies follow the rename automatically.
+-- ============================================================================
+
+ALTER TABLE predictions RENAME TO predictions_archive;

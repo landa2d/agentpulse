@@ -1,0 +1,154 @@
+/* === AgentPulse Builder Mode — Colors Only === */
+
+body.builder {
+    --color-bg: #0a0a0f;
+    --color-text: #e0e0e8;
+    --color-muted: #8888a0;
+    --color-accent: #00d4aa;
+    --color-border: #1e1e2e;
+
+    color: var(--color-text);
+    background: var(--color-bg);
+}
+
+/* Header */
+body.builder header {
+    border-bottom-color: var(--color-border);
+}
+
+body.builder .site-title {
+    color: var(--color-accent);
+}
+
+body.builder .site-tagline {
+    color: var(--color-muted);
+}
+
+/* Toggle labels */
+body.builder .toggle-label {
+    color: var(--color-muted);
+}
+
+body.builder .toggle-label.active {
+    color: var(--color-accent);
+}
+
+/* Mode indicator */
+body.builder .mode-indicator {
+    background: var(--color-accent);
+    color: #0a0a0f;
+}
+
+/* Edition list */
+body.builder .edition-card:hover {
+    background: rgba(0, 212, 170, 0.03);
+}
+
+body.builder .edition-meta {
+    color: var(--color-accent);
+}
+
+body.builder .edition-title {
+    color: var(--color-text);
+}
+
+body.builder .edition-title:hover {
+    color: var(--color-accent);
+}
+
+body.builder .edition-excerpt {
+    color: var(--color-muted);
+}
+
+/* Reader */
+body.builder .back-link {
+    color: var(--color-accent);
+}
+
+body.builder article h1 {
+    color: var(--color-text);
+}
+
+body.builder article h2 {
+    color: var(--color-accent);
+    border-bottom-color: var(--color-border);
+}
+
+body.builder article h2::before {
+    color: var(--color-muted);
+}
+
+body.builder article h3 {
+    color: var(--color-text);
+}
+
+body.builder article p {
+    color: var(--color-text);
+}
+
+body.builder article blockquote {
+    border-left-color: #f7931a;
+    background: rgba(247, 147, 26, 0.05);
+    color: var(--color-muted);
+}
+
+body.builder article a {
+    color: var(--color-accent);
+}
+
+body.builder article code {
+    background: rgba(0, 212, 170, 0.1);
+    color: var(--color-accent);
+}
+
+body.builder article pre {
+    background: #0e0e18;
+    border-color: var(--color-border);
+}
+
+body.builder article pre code {
+    background: transparent;
+}
+
+body.builder .article-meta {
+    color: var(--color-accent);
+    border-bottom-color: var(--color-border);
+}
+
+/* Gato's Corner */
+body.builder .gato-corner,
+body.builder article blockquote:last-of-type {
+    border-left-color: #f7931a;
+    background: rgba(247, 147, 26, 0.06);
+}
+
+/* Subscribe */
+body.builder #subscribe-section h2 {
+    color: var(--color-text);
+}
+
+body.builder #subscribe-section p {
+    color: var(--color-muted);
+}
+
+body.builder .subscribe-form input[type="email"] {
+    border-color: var(--color-border);
+    background: #0e0e18;
+    color: var(--color-text);
+}
+
+body.builder .subscribe-form button {
+    background: var(--color-accent);
+    color: #0a0a0f;
+}
+
+body.builder .mode-preference,
+body.builder .lang-preference {
+    color: var(--color-muted);
+}
+
+/* Footer */
+body.builder footer {
+    border-top-color: var(--color-border);
+    color: var(--color-muted);
+}

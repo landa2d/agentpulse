@@ -1,0 +1,1157 @@
+/* === AgentPulse — Unified Styles === */
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+/* ── Color Variables ─────────────────────────────────────────── */
+/* The dark dual-accent body.technical / body.strategic var blocks were
+   retired in Phase 11 (D-04): the single light :root palette now lives in
+   style-base.css. Re-introducing a body.x-scoped palette would override
+   :root by specificity and is forbidden. */
+
+body {
+    /* body-level monospace font-family removed in Phase 11 — serif body now
+       comes from style-base.css (TYPE-01). */
+    background: var(--bg);
+    color: var(--text-primary);
+    line-height: 1.62;
+    min-height: 100vh;
+}
+
+/* Legacy 720px container axis retired (WIDTH-01, D-03/D-06): the single centered
+   720px column that crammed every route — hero, all six route-views, subscribe,
+   footer — into one too-narrow band (the dead-left-gutter root cause) is gone.
+   Routes now carry per-axis prose (--measure) / wide (--wide) wrappers from
+   style-base.css applied in index.html. */
+
+/* ── Mode Transitions ────────────────────────────────────────── */
+
+.mode-transitioning,
+.mode-transitioning *,
+.mode-transitioning *::before,
+.mode-transitioning *::after {
+    transition: background-color 0.4s ease, color 0.4s ease, border-color 0.4s ease !important;
+}
+
+/* The old top navigation bar rules (brand dot, wordmark, primary subscribe
+   button) were retired in Phase 11 — superseded by the sticky 3-tab <header>
+   shell in style-base.css (Plan 02). */
+
+/* ── Hero Area ───────────────────────────────────────────────── */
+
+/* Minimal D3 Newsletter header (D-07). The tagline is dropped; the headline
+   matches the locked `.page-title` display; the date is a mono metadata line.
+   4px-grid rhythm: 32px top → 8px (title→date, via headline margin) → 16px
+   (date→toggle, via .hero-date margin). */
+
+.hero {
+    padding: var(--space-xl) 0 0;
+    text-align: center;
+}
+
+.hero-headline {
+    font-family: var(--serif);
+    font-size: clamp(30px, 5vw, 46px);
+    font-weight: 600;
+    line-height: 1.12;
+    letter-spacing: -.015em;
+    color: var(--ink);
+    margin-bottom: var(--space-sm);
+}
+
+.hero-date {
+    font-family: var(--mono);
+    font-size: 14px;
+    font-weight: 400;
+    color: var(--ink-faint);
+    margin-bottom: var(--space-md);
+}
+
+/* ── Mode Toggle ─────────────────────────────────────────────── */
+
+/* Segmented accent pill A1 (D-02 / TGL-02): one pill, two segments; the active
+   segment is a filled --accent / white / 600 segment; an 11px mono hint line
+   sits below. setMode() toggles the `.active` class — keep IDs/classes intact. */
+
+.mode-toggle {
+    display: inline-flex;
+    background: var(--surface);
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius);
+    padding: var(--space-xs);
+    gap: 0;
+}
+
+.toggle-btn {
+    font-family: var(--mono);
+    font-size: 12.5px;
+    font-weight: 400;
+    padding: 8px 20px;
+    border-radius: var(--radius-btn);
+    border: none;
+    background: transparent;
+    color: var(--ink-soft);
+    cursor: pointer;
+    transition: all 0.3s;
+}
+
+.toggle-btn.active {
+    background: var(--accent);
+    color: var(--on-accent);
+    font-weight: 600;
+}
+
+.mode-subtitle {
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 400;
+    color: var(--ink-faint);
+    margin-top: var(--space-sm);
+}
+
+/* PREVIEW banner (D-05) — token-based; Plan 02 swaps the inline amber <div>
+   for this class. Copy unchanged: "PREVIEW — NOT YET PUBLISHED". */
+
+.preview-banner {
+    background: var(--accent-soft);
+    color: var(--ink);
+    border-left: 3px solid var(--accent);
+    border-radius: var(--radius);
+    padding: var(--space-sm) var(--space-md);
+    font-family: var(--mono);
+    font-size: 12.5px;
+    font-weight: 600;
+    text-transform: uppercase;
+    margin-bottom: var(--space-md);
+}
+
+/* ── Content Area ────────────────────────────────────────────── */
+
+.content-area {
+    padding-block: var(--space-lg) var(--space-xl);
+    /* D-05 major boundary (chrome/hero -> content) — 1px --line-strong */
+    border-top: 1px solid var(--line-strong);
+}
+
+/* Article entries in list view — B1 restyled rows (D-04): --line-divided rows
+   (not cards), rationed --ink-faint kicker, serif title link + serif excerpt. */
+
+.article-entry {
+    padding: var(--space-lg) 0;
+    /* D-05 within-section hairline — list rows read as 0.5px --line dividers */
+    border-bottom: 0.5px solid var(--line);
+}
+
+.article-entry:last-child {
+    border-bottom: none;
+}
+
+.section-label {
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--ink-faint);
+    letter-spacing: .2em;
+    text-transform: uppercase;
+    margin-bottom: var(--space-xs);
+}
+
+.entry-title {
+    font-family: var(--serif);
+    font-size: 20px;
+    font-weight: 600;
+    color: var(--ink);
+    letter-spacing: -.01em;
+    text-decoration: none;
+    display: block;
+    margin-bottom: var(--space-sm);
+}
+
+.entry-title:hover {
+    color: var(--accent-ink);
+}
+
+.entry-preview {
+    font-family: var(--serif);
+    font-size: 18px;
+    font-weight: 400;
+    color: var(--ink-soft);
+    line-height: 1.5;
+}
+
+/* ── Phase 23 EXCERPT-01 — indexed-row newsletter archive (D-06/D-09/D-10) ──────
+   Net-new, token-only (RHYTHM-01): the mockup .row grid (number · title ·
+   one-line summary · date) emitted by the rewritten renderList(). The legacy
+   .article-entry / .section-label / .entry-title / .entry-preview family ABOVE is
+   SUPERSEDED-BUT-DORMANT (NOT deleted — .entry-preview is still consumed by the
+   map error state at app.js + the list empty-state). Mockup→prod token mapping
+   (23-PATTERNS ⚠ gotcha): the mockup .row border `--line-soft` and hover `--violet`
+   do NOT exist in :root, so porting them verbatim silently no-ops; map
+   `--line-soft`→`--line` and `--violet`→`--accent`. Zero hex — every color is a
+   var(--…) token. Ported onto the Phase 22 .made-cols/.agent grid-row analog. */
+.archive-label {
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--ink-faint);
+    letter-spacing: .16em;
+    text-transform: uppercase;
+    border-bottom: 1px solid var(--line);
+    padding-bottom: var(--space-sm);
+    margin: var(--space-2xl) 0 0;
+}
+
+.row {
+    display: grid;
+    grid-template-columns: 56px 1fr auto;
+    gap: 0 var(--space-lg);
+    align-items: baseline;
+    padding: var(--space-lg) 0;
+    border-bottom: 1px solid var(--line);   /* mockup --line-soft → prod --line */
+    text-decoration: none;
+    color: inherit;
+    transition: padding-left .18s;
+}
+
+.row:last-child { border-bottom: none; }
+
+.row:hover { padding-left: var(--space-sm); }
+.row:hover .num { color: var(--accent); }   /* mockup --violet → prod --accent */
+
+.row .num {
+    font-family: var(--serif);
+    font-size: 16px;
+    color: var(--ink-faint);
+}
+
+.row .title {
+    font-family: var(--serif);
+    font-weight: 500;
+    font-size: 19px;
+    line-height: 1.3;
+    margin: 0 0 var(--space-xs);
+    color: var(--ink);
+}
+
+/* D-06 net-new 2-line clamp (no prior analog) — full extracted text stays in the
+   DOM (a11y/SEO); this is a VISUAL clamp only, never a hard character truncation. */
+.row .sum {
+    font-size: 14px;
+    color: var(--ink-soft);
+    margin: 0;
+    line-height: 1.5;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.row .date {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--ink-faint);
+    white-space: nowrap;
+}
+
+/* a11y — keep the row focus ring visible (mockup --violet → prod --accent). */
+.row:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
+    border-radius: var(--radius-dot);
+}
+
+/* Mobile reflow (D-07/D-08/D-09): date becomes a mono kicker line ABOVE the
+   headline. Lands ONCE on the shared .row rule that both archive (renderList)
+   and signal (renderSignals) rows inherit — single source of truth, no per-render
+   JS change (app.js untouched). The grid has three direct children: .num
+   (affordance), the unnamed content-wrapper <span> (title + sum/host), and .date.
+   The affordance column is kept (D-08); literal 600px in the condition (D-06). */
+@media (max-width: 600px) {
+    .row { grid-template-columns: 40px 1fr; align-items: start; }
+    .row .num { grid-column: 1; grid-row: 1 / span 2; }
+    .row .date { grid-column: 2; grid-row: 1; font-size: 11px; margin: 0 0 var(--space-xs); }
+    .row > span:not(.num):not(.date) { grid-column: 2; grid-row: 2; }
+}
+
+/* ── Phase 24 SIGNAL-01/02 — signal-row source domain + view-all (token-only) ───
+   The #signals feed reuses the .row indexed-row family above (grid · hover ·
+   focus-visible · 600px reflow) verbatim — these are the ONLY net-new rules.
+   RHYTHM-01: zero hex, every value is a var(--…) token or a px/unitless primitive.
+   The ↗ external-link affordance needs no rule of its own (it rides the existing
+   `.row .num` + `.row:hover .num` --accent recolor). */
+.row .host {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--ink-faint);
+    margin: 0;
+}
+
+.view-all {
+    display: inline-block;
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--accent);
+    background: none;
+    border: none;
+    padding: var(--space-lg) 0;
+    cursor: pointer;
+    letter-spacing: .04em;
+}
+
+.view-all:hover { text-decoration: underline; }
+
+.view-all:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
+    border-radius: var(--radius-dot);
+}
+
+/* ── Economy Map: shared map/block/status rules (Phase 13) ───── */
+/* De-darkened out of the legacy style-map.css (delete-and-fold disposition,
+   PATTERNS §CSS-DISPOSITION option 1). The per-tier color cascade is retired
+   (D-05 / COLOR-02): the single --accent violet drives every accent; empty
+   dots fall back to --line-strong. */
+
+/* Maturity pill — the MAP-02 progress dots. Single source of truth across
+   hub / block / status. data-stage="N" fills the first N segments with
+   --accent; data-stage="0" (DEFERRED) matches none → all segments stay on the
+   --line-strong empty fill by construction (UI-SPEC §4). */
+.maturity-pill {
+    display: inline-flex;
+    gap: var(--space-xs);
+    vertical-align: middle;
+}
+
+.maturity-pill .seg {
+    display: inline-block;
+    width: 18px;
+    height: 8px;
+    background: var(--line-strong);
+    border: none;
+    border-radius: var(--radius-dot);
+}
+
+/* Left-to-right fill by stage. data-stage="N" fills first N segments. */
+.maturity-pill[data-stage="1"] .seg:nth-child(-n+1) { background: var(--accent); border-color: var(--accent); }
+.maturity-pill[data-stage="2"] .seg:nth-child(-n+2) { background: var(--accent); border-color: var(--accent); }
+.maturity-pill[data-stage="3"] .seg:nth-child(-n+3) { background: var(--accent); border-color: var(--accent); }
+.maturity-pill[data-stage="4"] .seg:nth-child(-n+4) { background: var(--accent); border-color: var(--accent); }
+.maturity-pill[data-stage="5"] .seg:nth-child(-n+5) { background: var(--accent); border-color: var(--accent); }
+
+/* Tier label — the mono section heading above each tier group (hub + status).
+   Matches the .section-label property block (mono 11px/600 --ink-faint,
+   UPPERCASE, .18em). TIER_LABELS already emits SUBSTRATE/BEHAVIOR/FRAME. */
+.tier-label {
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--ink-faint);
+    letter-spacing: .18em;
+    text-transform: uppercase;
+    margin: var(--space-xl) 0 var(--space-sm);
+}
+
+.tier-label:first-of-type {
+    margin-top: var(--space-sm);
+}
+
+/* Phase 22 GRID-02 — maturity legend. Sits ONCE under the map page-title inside
+   the .prose header; reuses the real .maturity-pill/.seg markup (data-stage="1")
+   so its scale equals the cards'. Token-only chrome (RHYTHM-01): mono labels
+   mirror the .tier-label property block; segments inherit the existing
+   .maturity-pill .seg rules — no new segment styling. */
+.legend { display: flex; align-items: center; gap: var(--space-sm); margin-top: var(--space-sm); margin-bottom: var(--space-md); }
+.legend .legend-label { font-family: var(--mono); font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-faint); }
+
+/* D-05 major boundary between adjacent map tier sections (substrate <-> behavior
+   <-> frame) — a full-strength 1px --line-strong rule, matching the other major
+   section boundaries. Sections are emitted as <section class="tier-section"> by
+   renderHub/tierSection in app.js. */
+.tier-section + .tier-section { border-top: 1px solid var(--line-strong); padding-top: var(--space-xl); }
+
+/* Hub storyline — one-line serif editorial frame below the hub header
+   (D-06). No rule existed before Phase 13; orphan class is now styled. */
+.hub-storyline {
+    font-family: var(--serif);
+    font-size: 18px;
+    font-weight: 400;
+    color: var(--ink-soft);
+    line-height: 1.55;
+    margin-bottom: var(--space-md);
+}
+
+/* Hub published body prose rhythm — the marked.parse'd hub body renders its
+   paragraphs as <p> children of .hub-storyline, which had NO child-paragraph
+   margin, so a multi-paragraph published body butted together with zero gap.
+   Reuse --space-lg (24px ≈ one line of leading at 18px/1.62) so paragraphs
+   show a full-line vertical gap. :last-child zeros out so the container's own
+   margin-bottom is not doubled. h2 gets a modest token top-margin for the
+   `## How to read this map` framing heading (typography itself unchanged). */
+.hub-storyline p { margin-bottom: var(--space-lg); }
+.hub-storyline p:last-child { margin-bottom: 0; }
+.hub-storyline h2 { margin-top: var(--space-lg); }
+
+/* Card grid (GRID-01 / D-06) — 3-col desktop within each tier section, the
+   tier label sits ABOVE this grid (emitted as a sibling by renderHub).
+   Phase 22: was repeat(2, 1fr); now 3-col, collapsing 3→2 (≤880px) → 1
+   (≤600px) via the breakpoints below. */
+.grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: var(--space-md);
+    margin-top: var(--space-sm);
+}
+
+/* Card (MAP-02) — the whole <a> is the click target. Bordered surface with a
+   3px --accent left stripe, serif title + one-line description + progress dots,
+   and a subtle hover lift. */
+.card {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-left: 3px solid var(--accent);
+    border-radius: var(--radius);
+    padding: var(--space-lg) var(--space-lg) var(--space-md);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-sm);
+    text-decoration: none;
+    color: inherit;
+    cursor: pointer;
+    transition: .18s ease;
+}
+
+.card .tile-title {
+    font-family: var(--serif);
+    font-size: 20px;
+    font-weight: 600;
+    color: var(--ink);
+    letter-spacing: -.01em;
+    line-height: 1.25;
+}
+
+.card .tile-subtitle {
+    font-family: var(--serif);
+    font-size: 18px;
+    font-weight: 400;
+    color: var(--ink-soft);
+    line-height: 1.5;
+    flex: 1;
+}
+
+.card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 8px 24px rgba(26, 25, 22, .07);
+    border-left-color: var(--accent-ink);
+}
+
+.card:focus-visible {
+    outline: 2px solid var(--accent-ink);
+    outline-offset: 2px;
+}
+
+/* DEFERRED full-width variant (MAP-04) — spans the whole grid row. Same card
+   chrome (the 3px --accent stripe stays); reads "empty dots · DEFERRED". */
+.card-deferred {
+    grid-column: 1 / -1;
+}
+
+.card-dots-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-sm);
+}
+
+.deferred-tag {
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: .12em;
+    color: var(--ink-faint);
+}
+
+/* Responsive collapse (GRID-01 / D-06) — the 3-col tier grid steps down
+   3→2 at ≤880px → 1 at ≤600px, replacing the prior single mobile rule. At 1
+   column the .card-deferred full-width modifier is a no-op (every card spans). */
+@media (max-width: 880px) { .grid { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 600px) { .grid { grid-template-columns: 1fr; } }
+
+/* ── Block detail (D-03 — restrained system pass) ────────────── */
+/* De-darkened out of style-map.css (delete-and-fold). The block reading view
+   adopts the serif/light system but KEEPS its structure (header / tension /
+   markdown body / Evolution) — NO second magazine layer (Newsletter-only). The
+   markdown body is wrapped in <section class="block-body"> (NOT <article>), so
+   the Phase 12 `article *` prose rules do NOT reach it — the scoped prose
+   rules below are copies of those rules (option a, keeps the magazine
+   layer Newsletter-only per D-03). */
+
+/* Header — flex baseline/space-between; the inline pill sits right of the H1.
+   The data-accent cascade it once fed is retired (D-05). */
+.block-header {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-md);
+    margin-bottom: var(--space-lg);
+}
+
+/* Block H1 — Phase 11 heading step (24px/600). Reads SMALLER than the hub
+   .page-title display hero (D-06): a reading-view title, not a section hero.
+   Replaces the inherited dark Georgia 29px. */
+.block-header h1 {
+    font-family: var(--serif);
+    font-size: 24px;
+    font-weight: 600;
+    line-height: 1.2;
+    color: var(--ink);
+    margin: 0;
+}
+
+/* Tension card — light surface + 3px --accent stripe (the Phase 12 blockquote
+   analog), serif italic body step. Hidden today on all 7 blocks (live_tension
+   placeholder gated in renderBlock); restyled so it renders cleanly if surfaced. */
+.block-tension {
+    border-left: 3px solid var(--accent);
+    background: var(--accent-soft);
+    padding: var(--space-md) var(--space-lg);
+    margin-bottom: var(--space-xl);
+    font-family: var(--serif);
+    font-size: 18px;
+    font-weight: 400;
+    font-style: italic;
+    line-height: 1.6;
+    color: var(--ink-soft);
+}
+
+/* Markdown body wrapper — keeps the bottom breathing room. */
+.block-body {
+    margin-bottom: var(--space-2xl);
+}
+
+/* Body prose — copies the Phase 12 `article p` serif migration verbatim
+   (TYPE-01: serif 18px/1.62 --ink-soft body, no monospace). Scoped to
+   .block-body so it does not bleed into the Newsletter magazine layer. */
+.block-body p,
+.block-body li {
+    font-family: var(--serif);
+    font-size: 18px;
+    font-weight: 400;
+    color: var(--ink-soft);
+    line-height: 1.62;
+    margin-bottom: var(--space-lg);
+}
+
+.block-body ul,
+.block-body ol {
+    padding-left: 24px;
+    margin-bottom: 16px;
+}
+
+/* In-content H2 — copies the Phase 12 `article h2` (serif 24px/600/1.2).
+   Replaces the dark Georgia 21px. */
+.block-body h2 {
+    font-family: var(--serif);
+    font-size: 24px;
+    font-weight: 600;
+    line-height: 1.2;
+    color: var(--ink);
+    margin: var(--space-xl) 0 var(--space-sm);
+}
+
+/* In-content links — copies the Phase 12 `article a` (--accent-ink underline). */
+.block-body a {
+    color: var(--accent-ink);
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 2px;
+    text-decoration-color: var(--accent-soft);
+}
+
+.block-body a:hover {
+    text-decoration-color: var(--accent-ink);
+}
+
+.block-body strong {
+    color: var(--ink);
+}
+
+/* ── Evolution timeline (D-08, D-11) ─────────────────────────── */
+/* De-darkened: the "EVOLUTION" label is the mono section-label step; the
+   timeline entry what/why prose is serif body; date/source/sep stay mono
+   chrome. The single --accent / --accent-ink replaces the retired
+   --accent-tier fallback. */
+.evolution {
+    margin-top: var(--space-xl);
+}
+
+.evolution > h2 {
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: .18em;
+    text-transform: uppercase;
+    color: var(--ink-faint);
+    margin: 0 0 var(--space-md) 0;
+}
+
+.timeline-entry {
+    margin-bottom: 14px;
+    line-height: 1.5;
+}
+
+.timeline-entry .timeline-line1 {
+    margin-bottom: 2px;
+}
+
+.timeline-entry .timeline-date {
+    font-family: var(--mono);
+    font-size: 14px;
+    color: var(--ink-faint);
+}
+
+.timeline-entry .timeline-sep {
+    font-family: var(--mono);
+    color: var(--ink-faint);
+    margin: 0 6px;
+}
+
+.timeline-entry .timeline-what {
+    font-family: var(--serif);
+    font-size: 18px;
+    font-weight: 400;
+    color: var(--ink-soft);
+}
+
+.timeline-entry .timeline-line2 {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.timeline-entry .timeline-why {
+    font-family: var(--serif);
+    font-size: 18px;
+    font-weight: 400;
+    color: var(--ink-soft);
+    flex: 1;
+}
+
+.timeline-entry .timeline-source {
+    font-family: var(--mono);
+    font-size: 12.5px;
+    color: var(--accent-ink);
+    text-decoration: none;
+    flex-shrink: 0;
+    white-space: nowrap;
+}
+
+.timeline-entry .timeline-source:hover {
+    text-decoration: underline;
+}
+
+/* Empty-source graceful degradation — defensive rule. renderTimelineEntries
+   omits the <a class="timeline-source"> from markup when source_url is null /
+   unsafe-scheme; this keeps it hidden if the wrapper is ever reused. */
+.timeline-entry:not([data-source]) .timeline-source {
+    display: none;
+}
+
+/* Show-all button — de-darkened: mono chrome, in-set radius, --line border,
+   --accent-ink text, --surface hover (replacing the dark rgba hover). */
+.timeline-show-all {
+    display: block;
+    margin: var(--space-md) 0 0 0;
+    padding: 8px 16px;
+    background: transparent;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-btn);
+    font-family: var(--mono);
+    font-size: 12.5px;
+    color: var(--accent-ink);
+    cursor: pointer;
+}
+
+.timeline-show-all:hover {
+    background: var(--surface);
+}
+
+/* ── Status (D-02 — light de-dark pass, deep-link-only #/status) ──── */
+/* De-darkened out of style-map.css (delete-and-fold completes here — the dark
+   theme file is fully retired). No layout redesign: keep the flex row + the
+   asymmetric 12px 20px 12px 24px padding (the wider left pad accommodates the
+   stripe). The stripe is the single --accent (was --accent-tier); the row sits
+   on --bg (no dark surface). Titles/subtitles migrate to serif (TYPE-01); the
+   synth timestamp stays mono chrome. .tier-label is shared with the hub
+   (already in style-shared.css) — not redefined here. */
+.status-row {
+    display: flex;
+    align-items: center;
+    gap: var(--space-md);
+    padding: 12px var(--space-lg) 12px var(--space-lg);
+    margin-bottom: var(--space-sm);
+    border-left: 3px solid var(--accent);
+}
+
+.status-row .status-title {
+    font-family: var(--serif);
+    font-size: 18px;
+    font-weight: 400;
+    line-height: 1.5;
+    color: var(--ink);
+}
+
+.status-row .status-subtitle {
+    font-family: var(--serif);
+    font-size: 18px;
+    font-weight: 400;
+    line-height: 1.5;
+    color: var(--ink-soft);
+    flex: 1;
+}
+
+.status-row .status-synth {
+    font-family: var(--mono);
+    font-size: 14px;
+    font-weight: 400;
+    color: var(--ink-faint);
+    flex-shrink: 0;
+}
+
+/* The old back-link rule was retired in Phase 11 — superseded by the
+   "← Back to [section]" back-control in style-base.css (Plan 02). */
+
+/* ── Reader Article Styles ───────────────────────────────────── */
+/* Phase 12 (TYPE-01 / D-05): magazine reading column on the serif/light
+   system. Single serif heading style (24/20 @ 600, TYPE-03); serif body
+   prose (no mono paragraphs); accent blockquotes + code chips. Mono survives
+   ONLY on `th` (label row) and inline `code`/`pre` (allowed chrome). */
+
+article h2 {
+    font-family: var(--serif);
+    font-size: 24px;
+    font-weight: 600;
+    line-height: 1.2;
+    color: var(--ink);
+    margin-top: 28px;
+    margin-bottom: var(--space-sm);
+}
+
+article h3 {
+    font-family: var(--serif);
+    font-size: 20px;
+    font-weight: 600;
+    line-height: 1.25;
+    color: var(--ink);
+    margin-top: var(--space-lg);
+    margin-bottom: 8px;
+}
+
+article p {
+    font-family: var(--serif);
+    font-size: 18px;
+    font-weight: 400;
+    color: var(--ink-soft);
+    line-height: 1.62;
+    margin-bottom: var(--space-lg);
+}
+
+article ul, article ol {
+    margin-bottom: 16px;
+    padding-left: 24px;
+    font-family: var(--serif);
+    font-size: 18px;
+    font-weight: 400;
+    color: var(--ink-soft);
+    line-height: 1.62;
+}
+
+article li { margin-bottom: 8px; }
+
+article strong { color: var(--ink); }
+
+/* Magazine article header (D-05, UI-SPEC §D) — eyebrow → serif display title →
+   mono byline, sitting above the prose. `.eyebrow` and `.page-title` are the
+   locked Phase 11 base classes; this supplies the byline (mono 14px/400 metadata
+   line) and resets the inherited `article p`/<h1> margins to the spec'd rhythm
+   (kicker→title 4px, title→byline 4px, byline→body 32px). This rule is the seam
+   between Plan 12-01 (CSS) and Plan 12-02 (markup): Plan 01 shipped no `.byline`
+   because the markup did not exist yet; Plan 02 could not touch CSS. Resolved
+   here as a post-merge integration fix. */
+.article-header {
+    margin-bottom: var(--space-xl);
+}
+.article-header .eyebrow {
+    margin: 0 0 var(--space-xs);
+}
+.article-header .page-title {
+    margin: 0;
+}
+.article-header .byline {
+    font-family: var(--mono);
+    font-size: 14px;
+    font-weight: 400;
+    color: var(--ink-faint);
+    margin: var(--space-xs) 0 0;
+}
+
+/* Emphasized lead — the first article paragraph reads one step up (D-05).
+   Serif via the `article p` family; no markdown change. */
+#newsletter-content > p:first-of-type {
+    font-size: 20px;
+    line-height: 1.45;
+    color: var(--ink);
+}
+
+article blockquote {
+    border-left: 3px solid var(--accent);
+    padding: var(--space-md);
+    margin: var(--space-lg) 0;
+    background: var(--accent-soft);
+    border-radius: var(--radius-sm);
+    color: var(--ink);
+    font-family: var(--serif);
+}
+
+article a {
+    color: var(--accent-ink);
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 2px;
+    text-decoration-color: var(--accent-soft);
+}
+
+article a:hover {
+    text-decoration-color: var(--accent-ink);
+}
+
+article code {
+    font-family: var(--mono);
+    font-size: 14px;
+    padding: 4px 8px;
+    border-radius: var(--radius-sm);
+    background: var(--line);
+    color: var(--accent-ink);
+}
+
+article pre {
+    border-radius: var(--radius);
+    padding: var(--space-md);
+    overflow-x: auto;
+    margin: 16px 0;
+    background: var(--line);
+}
+
+article pre code {
+    background: transparent;
+    padding: 0;
+}
+
+/* Article tables (Decision Framework etc.) */
+
+article table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 16px 0;
+}
+
+article th {
+    text-align: left;
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--line);
+    font-family: var(--mono);
+    color: var(--accent-ink);
+    font-weight: 600;
+    font-size: 13px;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+}
+
+article td {
+    padding: 8px 12px;
+    border-bottom: 0.5px solid var(--line);
+    font-family: var(--serif);
+    font-size: 16px;
+    font-weight: 400;
+    color: var(--ink-soft);
+    line-height: 1.45;
+}
+
+article tr:last-child td {
+    border-bottom: none;
+}
+
+/* ── Subscribe Section ───────────────────────────────────────── */
+
+#subscribe-section {
+    padding: var(--space-xl) 0;
+    text-align: center;
+    /* D-05 major boundary (content -> subscribe) — 1px --line-strong */
+    border-top: 1px solid var(--line-strong);
+}
+
+.subscribe-heading {
+    font-family: var(--serif);
+    font-size: 23px;
+    font-weight: 400;
+    color: var(--text-primary);
+    margin-bottom: 8px;
+}
+
+.subscribe-tagline {
+    font-family: var(--mono);
+    font-size: 14px;
+    color: var(--text-secondary);
+    margin-bottom: 24px;
+}
+
+.subscribe-form {
+    max-width: 400px;
+    margin: 0 auto;
+}
+
+#subscribe-email {
+    width: 100%;
+    padding: 10px 14px;
+    font-size: 15px;
+    font-family: var(--mono);
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: var(--input-bg);
+    color: var(--text-primary);
+    margin-bottom: var(--space-sm);
+}
+
+/* a11y (D-02) — visible keyboard focus ring matching the .row / .view-all /
+   .card :focus-visible pattern; use --radius-sm to match this input's corners
+   (not the row's --radius-dot). The bare :focus { outline: none } regression that
+   left keyboard users with no focus indicator is replaced. */
+#subscribe-email:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
+    border-radius: var(--radius-sm);
+    border-color: var(--accent);
+}
+
+#subscribe-email::placeholder {
+    color: var(--text-hint);
+}
+
+.subscribe-lens-note {
+    font-family: var(--mono);
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--text-secondary);
+    text-align: center;
+    margin: 0 0 16px 0;
+}
+
+.mode-preference,
+.lang-preference {
+    display: flex;
+    justify-content: center;
+    gap: 16px;
+    margin-bottom: 16px;
+    font-family: var(--mono);
+    font-size: 14px;
+    color: var(--text-secondary);
+}
+
+.mode-preference label,
+.lang-preference label {
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.mode-preference input[type="radio"],
+.lang-preference input[type="radio"] {
+    accent-color: var(--accent);
+}
+
+#subscribe-btn {
+    font-family: var(--mono);
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    padding: 8px 24px;
+    border-radius: var(--radius-btn);
+    border: none;
+    background: var(--btn-bg);
+    color: var(--btn-text);
+    cursor: pointer;
+}
+
+#subscribe-btn:hover { opacity: 0.9; }
+#subscribe-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+
+.subscribe-status {
+    font-family: var(--mono);
+    font-size: 14px;
+    margin-top: var(--space-sm);
+    min-height: 16px;
+    color: var(--accent);
+}
+
+/* ── Bottom Subscribe Bar ────────────────────────────────────── */
+
+.bottom-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 16px 0;
+    /* D-05 major boundary (body -> footer) — 1px --line-strong */
+    border-top: 1px solid var(--line-strong);
+    background: var(--bar-bg);
+}
+
+.bottom-bar-text {
+    font-family: var(--mono);
+    font-size: 14px;
+    font-weight: 400;
+    color: var(--bar-text);
+}
+
+.btn-subscribe-secondary {
+    font-family: var(--mono);
+    font-size: 14px;
+    font-weight: 400;
+    color: var(--accent);
+    background: transparent;
+    border: 1px solid var(--btn-secondary-border);
+    padding: 6px 16px;
+    border-radius: var(--radius-btn);
+    cursor: pointer;
+}
+
+.btn-subscribe-secondary:hover { opacity: 0.8; }
+
+/* ── About page (ABOUT-01) ───────────────────────────────────────
+   Net-new, fully token-anchored from the Phase-11 system. Ports the
+   serif-body pattern from `article p` (:597) for `.about p`, the mono
+   page-sub from `.article-header .byline` (:637), and a net-new
+   agent-pill surface-card grid ported from `.card`/`.grid` (:243/:253)
+   with the DIVERGENCES applied (no left stripe, no hover lift, no link
+   semantics — static informational pills). Single-accent discipline
+   (COLOR-02): every `.an` name shares the one `--accent-ink`; no
+   `data-accent`, no per-pill tint. */
+
+/* About prose — serif reading body (TYPE-01). P1 primary = --ink;
+   P2/P3 secondary = --ink-soft via `.body-soft`. */
+.about p {
+    font-family: var(--serif);
+    font-size: 18px;
+    font-weight: 400;
+    color: var(--ink);
+    line-height: 1.62;
+    margin-bottom: var(--space-md);
+}
+
+.about p.body-soft {
+    color: var(--ink-soft);
+}
+
+/* Page-sub — mono metadata line (analog: `.article-header .byline`). */
+.about-stub .page-sub {
+    font-family: var(--mono);
+    font-size: 14px;
+    font-weight: 400;
+    color: var(--ink-faint);
+    margin: var(--space-xs) 0 0;
+}
+
+/* Inline links in About prose (analog: `article a`). */
+.about a {
+    color: var(--accent-ink);
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 2px;
+    text-decoration-color: var(--accent-soft);
+}
+
+/* Agent-pill grid container (analog: `.grid`) — responsive auto-fit
+   collapse to 1-col on narrow widths. */
+.agent-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: var(--space-md);
+    margin: var(--space-lg) 0;
+}
+
+/* Agent-pill (analog: `.card`) — surface card WITHOUT the left-accent
+   stripe, hover lift, transition, cursor, or link semantics. Static,
+   non-interactive informational card. */
+.agent-pill {
+    border: 1px solid var(--line);
+    border-radius: var(--radius-btn);
+    background: var(--surface);
+    padding: var(--space-md) var(--space-md);
+    display: flex;
+    flex-direction: column;
+}
+
+/* Agent name — mono chrome label, single accent (COLOR-02). */
+.agent-pill .an {
+    font-family: var(--mono);
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--accent-ink);
+}
+
+/* Agent role — serif reading caption (analog: `article td`, shrunk to 14px). */
+.agent-pill .ad {
+    font-family: var(--serif);
+    font-size: 14px;
+    font-weight: 400;
+    color: var(--ink-soft);
+    margin-top: var(--space-xs);
+    line-height: 1.4;
+}
+
+/* ── Responsive ──────────────────────────────────────────────── */
+
+@media (max-width: 600px) {
+    /* Legacy container rule retired (WIDTH-01) — mobile side padding now comes
+       from the --gutter token on the prose/wide axes (clamp lower bound
+       1.25rem ≈ 20px). */
+
+    /* .hero top padding snapped to the 4px grid; the .hero-headline clamp()
+       (clamp(30px,5vw,46px)) already scales down, so no font-size override.
+       The 12.5px / 8px-20px desktop toggle is already compact — the legacy
+       off-grid mobile toggle override is retired (Phase 12 reconciliation). */
+    .hero { padding: var(--space-lg) 0 0; }
+
+    .content-area { padding-block: 16px 24px; }
+
+    .bottom-bar {
+        flex-direction: column;
+        gap: 12px;
+        text-align: center;
+    }
+
+    .mode-preference,
+    .lang-preference {
+        flex-direction: column;
+        gap: 10px;
+        align-items: center;
+    }
+
+    #subscribe-section { padding: 30px 0; }
+}
+
+/* ── Phase 22 AGENTS-01 — About made-cols pipeline/supporting grid ──────────
+   Net-new, token-only (RHYTHM-01). Ported from the .agent-row/.agent-pill
+   analog above; every mockup palette token mapped to the prod token system
+   per the Token Mapping table (accent / accent-soft / accent-ink / line).
+   Compact single-line rule bodies (intentional). */
+.made-cols { display:grid; grid-template-columns:1fr 1fr; gap:0 var(--space-2xl); margin-top:var(--space-lg); }
+.made-head { font-family:var(--mono); font-size:11px; font-weight:600; color:var(--ink-faint); letter-spacing:.08em; text-transform:uppercase; margin:0 0 var(--space-md); }
+.agent { display:grid; grid-template-columns:26px 1fr; gap:0 var(--space-md); align-items:baseline; padding:var(--space-sm) 0; border-bottom:1px solid var(--line); }
+.agent .idx { font-family:var(--serif); font-size:14px; color:var(--ink-faint); }
+.agent .dot { width:6px; height:6px; border-radius:50%; background:var(--accent); display:inline-block; }
+.agent .name { font-family:var(--mono); font-size:14px; font-weight:500; color:var(--ink); margin:0; }
+.agent .desc { font-size:14px; color:var(--ink-soft); margin:var(--space-xs) 0 0; line-height:1.5; }
+.approval { margin-top:var(--space-xl); padding:var(--space-md) var(--space-md); background:var(--accent-soft); border-radius:var(--radius); color:var(--accent-ink); line-height:1.55; }
+
+@media (max-width: 880px) { .made-cols { grid-template-columns: 1fr; } }

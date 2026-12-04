@@ -1,0 +1,58 @@
+# Git ignore rules are in .gitignore (this file is a backup reference).
+# Environment files with secrets
+.env
+*.env
+config/.env
+config/.env.*
+!config/env.example
+
+# Data directory (contains agent memory and state)
+data/
+
+# Node modules (if running locally)
+node_modules/
+
+# Logs
+*.log
+logs/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Docker
+docker-compose.override.yml
+
+# Python
+*.pyc
+__pycache__/
+
+# Temporary files
+*.tmp
+*.save
+*.temp
+
+# Auto-generated reports (weekly economics, etc.)
+reports/
+edition_backups/
+newsletters/
+
+# Generated test artifacts (never commit — tolerate from-tests and from-root invocation)
+tests/research_results/
+tests/newsletter_test_results/
+tests/_proxy_test_logs/
+# Claude Code local settings (may contain secrets — never track)
+.claude/settings.local.json
+
+# Local test environment (uv venv --python 3.12 .venv)
+.venv/
+
+# Test-run artifacts
+tests/identity_test/
+tests/_proxy_test_logs/

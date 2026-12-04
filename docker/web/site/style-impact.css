@@ -1,0 +1,154 @@
+/* === AgentPulse Impact Mode — Colors Only === */
+
+body.impact {
+    --color-bg: #faf8f4;
+    --color-text: #1a1a1a;
+    --color-muted: #6b6560;
+    --color-accent: #c44b2b;
+    --color-border: #e5e0d8;
+
+    color: var(--color-text);
+    background: var(--color-bg);
+}
+
+/* Header */
+body.impact header {
+    border-bottom-color: var(--color-border);
+}
+
+body.impact .site-title {
+    color: var(--color-text);
+}
+
+body.impact .site-tagline {
+    color: var(--color-muted);
+}
+
+/* Toggle labels */
+body.impact .toggle-label {
+    color: var(--color-muted);
+}
+
+body.impact .toggle-label.active {
+    color: var(--color-accent);
+}
+
+/* Mode indicator */
+body.impact .mode-indicator {
+    background: var(--color-accent);
+    color: #faf8f4;
+}
+
+/* Edition list */
+body.impact .edition-card:hover {
+    background: rgba(196, 75, 43, 0.02);
+}
+
+body.impact .edition-meta {
+    color: var(--color-muted);
+}
+
+body.impact .edition-title {
+    color: var(--color-text);
+}
+
+body.impact .edition-title:hover {
+    color: var(--color-accent);
+}
+
+body.impact .edition-excerpt {
+    color: var(--color-muted);
+}
+
+/* Reader */
+body.impact .back-link {
+    color: var(--color-accent);
+}
+
+body.impact article h1 {
+    color: var(--color-text);
+}
+
+body.impact article h2 {
+    color: var(--color-text);
+    border-bottom-color: var(--color-border);
+}
+
+body.impact article h2::before {
+    color: var(--color-muted);
+}
+
+body.impact article h3 {
+    color: var(--color-text);
+}
+
+body.impact article p {
+    color: var(--color-text);
+}
+
+body.impact article blockquote {
+    border-left-color: var(--color-accent);
+    background: rgba(196, 75, 43, 0.04);
+    color: var(--color-muted);
+}
+
+body.impact article a {
+    color: var(--color-accent);
+}
+
+body.impact article code {
+    background: rgba(196, 75, 43, 0.08);
+    color: var(--color-accent);
+}
+
+body.impact article pre {
+    background: #f0ece6;
+    border-color: var(--color-border);
+}
+
+body.impact article pre code {
+    background: transparent;
+}
+
+body.impact .article-meta {
+    color: var(--color-muted);
+    border-bottom-color: var(--color-border);
+}
+
+/* Gato's Corner */
+body.impact .gato-corner,
+body.impact article blockquote:last-of-type {
+    border-left-color: var(--color-accent);
+    background: rgba(196, 75, 43, 0.04);
+}
+
+/* Subscribe */
+body.impact #subscribe-section h2 {
+    color: var(--color-text);
+}
+
+body.impact #subscribe-section p {
+    color: var(--color-muted);
+}
+
+body.impact .subscribe-form input[type="email"] {
+    border-color: var(--color-border);
+    background: white;
+    color: var(--color-text);
+}
+
+body.impact .subscribe-form button {
+    background: var(--color-accent);
+    color: white;
+}
+
+body.impact .mode-preference,
+body.impact .lang-preference {
+    color: var(--color-muted);
+}
+
+/* Footer */
+body.impact footer {
+    border-top-color: var(--color-border);
+    color: var(--color-muted);
+}
